@@ -1,1 +1,4 @@
-pub mod welcome;
+pub mod dashboard;
+pub mod home;
+pub mod registration;
+pub mod session;

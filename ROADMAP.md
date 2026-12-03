@@ -55,26 +55,26 @@ Tips:
   - [x] `git init`
   - [x] Check `.gitignore` keeps out `.env`, `target/` and `node_modules/`
   - [x] First commit of the fresh app
-- [ ] **Database: Postgres in Docker**
+- [x] **Database: Postgres in Docker**
   - [x] `compose.yaml` with Postgres 17 (database `solder_switch`, port 5432, this machine only)
   - [x] Point `.env` and `.env.example` at it
   - [x] Tests use their own `solder_switch_test` database (set in `src/testing.rs`)
-  - [ ] `docker compose up -d` to start the database
-  - [ ] `laravel migrate` to create the tables
-  - [ ] `laravel db:seed` to add the test user
-- [ ] **Run it**
-  - [ ] `laravel dev`, and check http://localhost:8000 loads
-  - [ ] `laravel route:list` shows the routes you expect
-  - [ ] `cargo test` passes
-- [ ] **shadcn/ui**
-  - [ ] `npx shadcn init`
-  - [ ] Add components: button, card, input, label, spinner
-  - [ ] Check the frontend still type-checks and builds (`npm run types:check`, `npm run build`)
+  - [x] `docker compose up -d` to start the database
+  - [x] `laravel migrate` to create the tables
+  - [x] `laravel db:seed` to add the test user
+- [x] **Run it**
+  - [x] `laravel dev`, and check http://localhost:8000 loads
+  - [x] `laravel route:list` shows the routes you expect
+  - [x] `cargo test` passes
+- [x] **shadcn/ui**
+  - [x] `npx shadcn init`
+  - [x] Add components: button, card, input, label, spinner
+  - [x] Check the frontend still type-checks and builds (`npm run types:check`, `npm run build`)
 - [ ] **Login**
-  - [ ] Handler module `src/http/handlers/session.rs`: `create` (show form), `store` (log in), `destroy` (log out)
-  - [ ] Private `/dashboard` for logged-in users
+  - [x] Handler module `src/http/handlers/session.rs`: `create` (show form), `store` (log in), `destroy` (log out)
+  - [x] Private `/dashboard` for logged-in users
   - [ ] Limit failed logins (5 a minute)
-  - [ ] React pages: `auth/Login.tsx`, `Dashboard.tsx`
+  - [x] React pages: `auth/Login.tsx`, `Dashboard.tsx`
   - [ ] Tests: guest redirect, login, wrong password, logout
 - [ ] **Admin access**
   - [ ] Migration: `is_admin` column on `users` (default false)
