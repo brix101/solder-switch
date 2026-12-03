@@ -1,0 +1,317 @@
+# Solder & Switch: Roadmap
+
+An online store for handmade keyboards, built with Laravel Rust (beta), Inertia, React and shadcn/ui.
+It's also a **Rust refresher**: you write the code, and each stage teaches a few Rust ideas.
+
+Tick a box (`[x]`) when a step is done. A task is done when all its steps are.
+
+---
+
+## How to use this guide
+
+Each stage has four parts:
+
+- **Read first**: framework docs to read before you start. They're Markdown files on your Mac, matching the exact version you installed:
+  ```sh
+  sh .agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh
+  # → ~/.cargo/registry/src/index.crates.io-…/laravel-rust-0.1.5/docs
+  ```
+  Below, `docs/models.md` means that folder's `models.md`.
+- **Rust concepts**: the language ideas the stage uses, linked to [The Rust Book](https://doc.rust-lang.org/book/).
+- **Steps**: the checklist.
+- **Try it yourself**: small challenges. Do these before looking anything up.
+- **Done when**: how you know the stage works.
+
+Tips:
+- Read the code the framework generated (`src/`, `tests/`, `database/`) before writing your own. It's the best example of the house style.
+- `AGENTS.md` lists the project's conventions and commands.
+- Write the test first when you can: `cargo test name_of_test` runs just one.
+- Stuck? Read the compiler error slowly, top to bottom. Rust's errors usually tell you the fix.
+
+---
+
+## Ground rules
+
+- **Never handle card numbers.** Payments go through Stripe Checkout (Stripe's hosted page).
+- **Prices are whole cents** (`12999` = $129.99), never decimals.
+- **Orders keep a copy of the price paid**, so later price changes don't rewrite history.
+- **Easy to move to PHP Laravel later:** keep logic in handlers and models, send simple props to pages, write "visit this page, expect this" tests.
+- **Postgres everywhere**: in Docker for development, managed Postgres in production.
+
+---
+
+## Stage 0: Setup
+
+**Read first:** `docs/installation.md`, `docs/structure.md`, `docs/configuration.md`, `docs/database.md`, `docs/routing.md`, `docs/handlers.md`, `docs/inertia.md`, `docs/authentication.md`, `docs/authorization.md`, `docs/testing.md`
+
+**Rust concepts**
+- Modules and `pub`, `mod`, `use`: how `src/` is wired together ([ch. 7](https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html))
+- `Result` and the `?` operator ([ch. 9.2](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html))
+- `async fn` and `.await`: every handler is async ([ch. 17](https://doc.rust-lang.org/book/ch17-00-async-await.html))
+- Attributes and derive macros, such as `#[model]` and `#[derive(Authenticatable)]`
+
+**Steps**
+- [x] **Git**
+  - [x] `git init`
+  - [x] Check `.gitignore` keeps out `.env`, `target/` and `node_modules/`
+  - [x] First commit of the fresh app
+- [ ] **Database: Postgres in Docker**
+  - [x] `compose.yaml` with Postgres 17 (database `solder_switch`, port 5432, this machine only)
+  - [x] Point `.env` and `.env.example` at it
+  - [x] Tests use their own `solder_switch_test` database (set in `src/testing.rs`)
+  - [ ] `docker compose up -d` to start the database
+  - [ ] `laravel migrate` to create the tables
+  - [ ] `laravel db:seed` to add the test user
+- [ ] **Run it**
+  - [ ] `laravel dev`, and check http://localhost:8000 loads
+  - [ ] `laravel route:list` shows the routes you expect
+  - [ ] `cargo test` passes
+- [ ] **shadcn/ui**
+  - [ ] `npx shadcn init`
+  - [ ] Add components: button, card, input, label, spinner
+  - [ ] Check the frontend still type-checks and builds (`npm run types:check`, `npm run build`)
+- [ ] **Login**
+  - [ ] Handler module `src/http/handlers/session.rs`: `create` (show form), `store` (log in), `destroy` (log out)
+  - [ ] Private `/dashboard` for logged-in users
+  - [ ] Limit failed logins (5 a minute)
+  - [ ] React pages: `auth/Login.tsx`, `Dashboard.tsx`
+  - [ ] Tests: guest redirect, login, wrong password, logout
+- [ ] **Admin access**
+  - [ ] Migration: `is_admin` column on `users` (default false)
+  - [ ] Add the field to the `User` struct
+  - [ ] Seeder makes the test user an admin
+  - [ ] Only admins can reach `/admin` (policy or middleware)
+  - [ ] Tests: admin gets in, regular user gets a 403
+- [ ] **Home page**
+  - [ ] Replace the welcome page with a simple Solder & Switch home page
+  - [ ] Header with the shop name and a Log in / Dashboard link
+- [ ] **Wrap up**
+  - [ ] `cargo test`, `cargo clippy --all-targets`, `npm run check` all pass
+  - [ ] Commit Stage 0
+
+**Try it yourself**
+- Before writing the login: trace the welcome page end to end. Route in `src/routes/web.rs` → handler → `inertia::render` → React page. Explain each hop out loud.
+- Remove a `?` from a handler and read the compiler error. Why does it want the `Result` handled?
+- Write the "guest is redirected to /login" test **before** adding the route. Watch it fail, then make it pass.
+
+**Done when:** you can log in as the test user, see the dashboard, log out, and a non-admin gets a 403 at `/admin`. All checks pass.
+
+## Stage 1: Catalog
+
+**Read first:** `docs/migrations.md`, `docs/schema.md`, `docs/models.md`, `docs/factories.md`, `docs/seeding.md`, `docs/queries.md`, `docs/validation.md`, `docs/filesystem.md`, `docs/pagination.md`
+
+**Rust concepts**
+- Structs and `impl` blocks ([ch. 5](https://doc.rust-lang.org/book/ch05-00-structs.html))
+- `Option` for things that may be missing, such as a product with no photo ([ch. 6.1](https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html))
+- Ownership and borrowing: `String` vs `&str` ([ch. 4](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html))
+- Unit tests with `#[test]` ([ch. 11](https://doc.rust-lang.org/book/ch11-01-writing-tests.html))
+
+**Steps**
+- [ ] **Database**
+  - [ ] Migration: `products` (name, slug, description, price in cents, stock, published, timestamps)
+  - [ ] `Product` model and factory in `src/models/product.rs`
+  - [ ] Seeder with a few sample keyboards
+- [ ] **Public pages**
+  - [ ] `/products` lists published products (name, price, photo)
+  - [ ] `/products/{slug}` shows one product; unknown slug gives 404
+  - [ ] Format cents as money (`12999` → `$129.99`)
+- [ ] **Admin pages**
+  - [ ] `/admin/products`: list every product, including unpublished ones
+  - [ ] Add a product (form + validation)
+  - [ ] Edit a product
+  - [ ] Delete a product (with a confirm step)
+- [ ] **Validation**
+  - [ ] Name required, price above 0, stock 0 or more
+  - [ ] Slug unique, made from the name
+- [ ] **Photos**
+  - [ ] Upload a photo on the admin form
+  - [ ] Show it on the product pages
+- [ ] **Tests**
+  - [ ] Guests see only published products
+  - [ ] Only admins can add, edit or delete
+  - [ ] Invalid input shows errors
+
+**Try it yourself**
+- Write `fn format_price(cents: u32) -> String` with unit tests first: `0`, `5`, `100`, `12999`, `100000`. Where does it belong: Rust, React, or both?
+- Write `fn slugify(name: &str) -> String` (`"Corne V4 (Hotswap)"` → `"corne-v4-hotswap"`). Why does it take `&str` but return `String`?
+- Should `price` be `u32`, `i32` or `i64`? Check what the schema builder's integer columns map to, then decide.
+
+**Done when:** you can add, edit and delete a product as admin, and a guest sees only published ones at `/products`, with prices formatted correctly.
+
+## Stage 2: Cart
+
+**Read first:** `docs/session.md`, `docs/requests.md`, `docs/responses.md`, `docs/inertia.md` (shared data, flash messages)
+
+**Rust concepts**
+- `Vec` and `HashMap` ([ch. 8](https://doc.rust-lang.org/book/ch08-00-common-collections.html))
+- Iterators and closures: `iter`, `map`, `filter`, `sum` ([ch. 13](https://doc.rust-lang.org/book/ch13-02-iterators.html))
+- `serde`'s `Serialize` and `Deserialize`: the cart lives in the session, so it must turn into data and back
+- `Option` methods: `map`, `unwrap_or`, `entry().or_insert()`
+
+**Steps**
+- [ ] **Cart basics** (stored in the session)
+  - [ ] Add to cart from the product page
+  - [ ] Change quantity
+  - [ ] Remove an item
+- [ ] **Cart page**
+  - [ ] Line totals and a grand total
+  - [ ] Empty-cart message
+- [ ] **Rules**
+  - [ ] Can't add more than what's in stock
+  - [ ] Unpublished or deleted products drop out of the cart
+- [ ] **Header**
+  - [ ] Cart count shown on every page (shared Inertia prop)
+- [ ] **Tests**
+  - [ ] Add, update, remove; totals are right; stock limit holds
+
+**Try it yourself**
+- Model the cart as `HashMap<u64, u32>` (product id → quantity). Write `add`, `set_quantity` and `remove` as methods on a `Cart` struct, with unit tests, before touching any handler.
+- Compute the cart total with one iterator chain, no `for` loop.
+- What should happen when quantity is set to `0`? Decide, then write the test.
+
+**Done when:** you can add items, change quantities and remove them; totals are right, and you can't go over the stock.
+
+## Stage 3: Checkout and payment (Stripe)
+
+**Read first:** `docs/http-client.md`, `docs/csrf.md` (webhooks come from outside, without a CSRF token), `docs/errors.md`, `docs/configuration.md` (adding your own settings); Stripe's Checkout and webhooks guides
+
+**Rust concepts**
+- `serde` with nested structs, to read Stripe's JSON
+- Custom error types with `thiserror`, and turning errors into responses ([ch. 9](https://doc.rust-lang.org/book/ch09-00-error-handling.html))
+- `enum`s for Stripe event types, with a catch-all for the ones you ignore ([ch. 6](https://doc.rust-lang.org/book/ch06-00-enums.html))
+
+**Steps**
+- [ ] **Stripe setup**
+  - [ ] Stripe account in **test mode**
+  - [ ] Keys in `.env`, never committed; add empty entries to `.env.example`
+- [ ] **Checkout**
+  - [ ] "Checkout" button creates a Stripe Checkout session from the cart
+  - [ ] Send the customer to Stripe's page
+  - [ ] Success and cancel pages
+- [ ] **Webhook**
+  - [ ] Endpoint that receives Stripe's "paid" event
+  - [ ] Verify Stripe's signature
+  - [ ] Mark the order paid; ignore repeat events
+- [ ] **Testing**
+  - [ ] Full flow with Stripe's test cards
+  - [ ] Tests with a faked Stripe response
+
+**Try it yourself**
+- Define `enum StripeEvent { CheckoutCompleted(Session), Other }` and parse sample JSON from Stripe's docs into it in a unit test.
+- Why must the webhook verify Stripe's signature? Write down what an attacker could do without it.
+- Stripe can send the same event twice. Make a test that sends it twice and checks the order is paid only once.
+
+**Done when:** a test-card payment on Stripe's page comes back to your success page, and the order shows as paid only after the webhook arrives.
+
+## Stage 4: Orders
+
+**Read first:** `docs/model-relationships.md`, `docs/database.md` (transactions), `docs/queries.md` (locking), `docs/authorization.md` (policies)
+
+**Rust concepts**
+- `enum` + `match` for order status, and exhaustive matching ([ch. 6.2](https://doc.rust-lang.org/book/ch06-02-match.html))
+- `impl` methods on an enum, such as `fn can_ship(&self) -> bool`
+- Transactions with async closures
+
+**Steps**
+- [ ] **Database**
+  - [ ] Migration: `orders` and `order_items`
+  - [ ] Copy the product name and price into each order item
+  - [ ] Order status `enum`: `Pending` → `Paid` → `Shipped` → `Delivered` (plus `Cancelled`)
+- [ ] **Customer pages**
+  - [ ] Order history
+  - [ ] Order detail (only your own: another customer's order gives 404)
+- [ ] **Admin pages**
+  - [ ] List orders, filter by status
+  - [ ] Mark as shipped, add a tracking number
+- [ ] **Stock**
+  - [ ] Reduce stock when an order is paid, in a transaction
+  - [ ] Handle two people buying the last one
+- [ ] **Tests**
+  - [ ] Status changes, stock, customers see only their own orders
+
+**Try it yourself**
+- Write `fn next(self) -> Result<OrderStatus, InvalidTransition>` so `Delivered → Shipped` is impossible. Unit-test every allowed and forbidden move.
+- Add a new status variant and see where the compiler makes you handle it. That's exhaustive `match` working for you.
+- Why copy the price into `order_items` instead of joining to `products`? Write a test that proves it matters.
+
+**Done when:** a paid order shows in your history, the admin can ship it, stock went down by the right amount, and customers can't see each other's orders.
+
+## Stage 5: Extras
+
+**Read first:** `docs/queues.md`, `docs/mail.md`, `docs/notifications.md`, `docs/scheduling.md`, `docs/passwords.md`, `docs/verification.md`, `docs/search.md`, `docs/rate-limiting.md`
+
+**Rust concepts**
+- Traits: define shared behaviour, such as a `Discount` trait with percent and fixed versions ([ch. 10.2](https://doc.rust-lang.org/book/ch10-02-traits.html))
+- Generics and trait bounds ([ch. 10.1](https://doc.rust-lang.org/book/ch10-01-syntax.html))
+- Background work: jobs that run outside the request
+
+**Steps**
+- [ ] **Emails** (queued jobs)
+  - [ ] Order confirmation
+  - [ ] Shipped, with tracking
+- [ ] **Customer accounts**
+  - [ ] Sign up
+  - [ ] Password reset
+- [ ] **Discount codes**
+  - [ ] Codes table (percent or fixed, expiry)
+  - [ ] Apply at the cart
+- [ ] **Reviews**
+  - [ ] Only customers who bought the product can review it
+- [ ] **Low-stock alert**
+  - [ ] Daily scheduled task that emails you
+- [ ] **Search**
+  - [ ] Search products by name and description
+
+**Try it yourself**
+- Model discounts two ways: an `enum Discount { Percent(u8), Fixed(u32) }` and a `trait Discount`. Which reads better here, and why?
+- Make sure a discount can never push a total below zero. Write the test first.
+- Use `queue::fake` in a test to check that paying sends the confirmation email, without sending one.
+
+**Done when:** customers can sign up and reset passwords, get emails after paying and shipping, and can use a discount code.
+
+## Stage 6: Go live
+
+**Read first:** `docs/deployment.md`, `docs/middleware.md` (trusting proxies), `docs/logging.md`, `docs/encryption.md` (the app key)
+
+**Rust concepts**
+- Release builds: `cargo build --release`, and why they're slower to build but faster to run
+- Reading settings from the environment
+
+**Steps**
+- [ ] **Database**
+  - [ ] Managed Postgres in production
+- [ ] **Deploy**
+  - [ ] Dockerfile (multi-stage: build with Rust and Node, run a small image)
+  - [ ] Pick a host: Railway or Laravel Cloud
+  - [ ] Run `migrate --force` on every deploy
+- [ ] **Production settings**
+  - [ ] `APP_ENV=production`, `APP_DEBUG=false`
+  - [ ] A new `APP_KEY`, the real `APP_URL`
+  - [ ] Trust the host's proxy (for `https` links and real visitor IPs)
+- [ ] **Domain**
+  - [ ] Check the name is free, buy the domain, point it at the host
+- [ ] **Payments**
+  - [ ] Full test run, then switch Stripe to live mode
+- [ ] **Shop pages**
+  - [ ] Shipping, returns and privacy pages
+
+**Try it yourself**
+- Build the Docker image locally and run it against your Docker Postgres before deploying anywhere.
+- Compare the release binary's size and start time with the debug build.
+
+**Done when:** the shop runs on a public URL over HTTPS, and a real (small) purchase goes through end to end.
+
+## Later
+
+- [ ] **Stay or move**
+  - [ ] Decide whether to stay on Laravel Rust or move to PHP Laravel
+  - [ ] If moving: port handlers and models; the React pages and the database carry over
+
+---
+
+## Notes
+
+Decisions, problems and things learned go here, newest first.
+
+- 2026-12-03: Development database is Postgres 17 in Docker (`compose.yaml`), so it matches production. Tried SQLite first, then switched.
+- 2026-12-03: Named the project Solder & Switch. Created with `laravel new --rust`.
