@@ -111,10 +111,10 @@ Tips:
 - Unit tests with `#[test]` ([ch. 11](https://doc.rust-lang.org/book/ch11-01-writing-tests.html))
 
 **Steps**
-- [ ] **Database**
-  - [x] Migration: `products` (name, slug, description, price in cents, stock, published, timestamps) (written; run `laravel migrate`, then tick)
+- [x] **Database**
+  - [x] Migration: `products` (name, slug, description, price in cents, stock, published, timestamps)
   - [x] `Product` model and factory in `src/models/product.rs` (route key is `slug`; factory states `published()`, `out_of_stock()`)
-  - [x] Seeder with a few sample keyboards: `database/seeders/products.rs` (written; run `laravel db:seed products`, then tick)
+  - [x] Seeder with a few sample keyboards: `database/seeders/products.rs`
 - [x] **Public pages**
   - [x] `/products` lists published products (name, price, photo placeholder)
   - [x] `/products/{slug}` shows one product; unknown or unpublished slug gives 404
@@ -137,10 +137,10 @@ Tips:
   - [x] Show it on the product pages and as a thumbnail in the admin table
   - [x] Storage disk set by `PRODUCT_PHOTOS_DISK` (`public` in development; S3 or Cloudflare R2 later)
   - [x] Tests in `tests/product_photos.rs`
-- [ ] **Tests**
-  - [ ] Guests see only published products (written in `tests/products.rs`; run `cargo test --test products`, then tick)
-  - [ ] Only admins can add, edit or delete (written in `tests/admin_products.rs`; run `cargo test --test admin_products`, then tick)
-  - [ ] Invalid input shows errors (written in `tests/admin_products.rs`)
+- [x] **Tests**
+  - [x] Guests see only published products (`tests/products.rs`)
+  - [x] Only admins can add, edit or delete (`tests/admin_products.rs`)
+  - [x] Invalid input shows errors (`tests/admin_products.rs`)
 
 **Try it yourself**
 - Write `fn format_price(cents: u32) -> String` with unit tests first: `0`, `5`, `100`, `12999`, `100000`. Where does it belong: Rust, React, or both?
