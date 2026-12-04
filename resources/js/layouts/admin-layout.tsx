@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Fragment } from 'react';
 
+import { AppearanceToggle } from '@/components/appearance-toggle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
     Breadcrumb,
@@ -94,6 +95,9 @@ export function AdminLayout({ title, breadcrumbs = [], actions, children }: Admi
                         <SidebarTrigger className="-ml-1" />
                         <Separator orientation="vertical" className="mr-2 h-4" />
                         <AdminBreadcrumbs items={[{ title: 'Admin', href: '/admin' }, ...breadcrumbs]} />
+                        <div className="ml-auto">
+                            <AppearanceToggle />
+                        </div>
                     </header>
 
                     <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">

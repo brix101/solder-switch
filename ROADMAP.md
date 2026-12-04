@@ -281,8 +281,9 @@ Tips:
 - [ ] **Customer dashboard**
   - [ ] A real account page in the shop's layout: recent orders, order status at a glance, account details
   - [ ] Edit name and email, change password
-- [ ] **Dark mode**
-  - [ ] Light / dark / system toggle in the header, remembered between visits
+- [x] **Dark mode**
+  - [x] Light / dark / system toggle in the shop header, the admin top bar and the login pages (`components/appearance-toggle.tsx`)
+  - [x] Remembered in `localStorage`; a script in `resources/views/app.html` applies it before the first paint (no white flash)
 - [ ] **Discount codes**
   - [ ] Codes table (percent or fixed, expiry)
   - [ ] Apply at the cart
