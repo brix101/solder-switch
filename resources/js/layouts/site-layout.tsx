@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { KeyboardIcon } from 'lucide-react';
 
+import { CartSheet } from '@/components/cart/cart-sheet';
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import type { SharedProps } from '@/types';
@@ -45,7 +46,8 @@ function SiteHeader() {
                     </Link>
                 </nav>
 
-                <div className="ml-auto">
+                <div className="ml-auto flex items-center gap-2">
+                    <CartSheet />
                     {loggedIn ? (
                         <Link href="/dashboard" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                             Dashboard

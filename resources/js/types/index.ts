@@ -4,6 +4,7 @@ export interface SharedProps {
     loggedIn: boolean;
     user: { name: string; email: string } | null;
     status: string | null;
+    cart: CartSummary;
     [key: string]: unknown;
 }
 
@@ -28,4 +29,22 @@ export interface Product {
 /** One-time messages from `inertia::flash`, shown on the next page. */
 export interface FlashData {
     success?: string;
+    /** The name of the product just added to the cart; opens the cart drawer. */
+    cartAdded?: string;
+}
+
+/** Matches `CartLine` in `src/models/cart.rs`. */
+export interface CartLine {
+    product: Product;
+    quantity: number;
+    /** `price × quantity`, in cents. */
+    line_total: number;
+}
+
+/** Matches `CartSummary` in `src/models/cart.rs`: shared with every page as `cart`. */
+export interface CartSummary {
+    lines: CartLine[];
+    count: number;
+    /** In cents. */
+    total: number;
 }

@@ -1,9 +1,11 @@
-import { Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 
 import { ProductImage } from '@/components/product-image';
 import { StockBadge } from '@/components/stock-badge';
 import { Button } from '@/components/ui/button';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
 import type { Product } from '@/types';
@@ -33,10 +35,41 @@ export default function ProductShow({ product }: Props) {
                         <p className="text-2xl">{formatPrice(product.price)}</p>
                         <p className="text-pretty text-muted-foreground">{product.description}</p>
 
-                        {/* TODO(cart): wire this up in Stage 2. */}
-                        <Button size="lg" disabled title="Coming in Stage 2">
-                            {product.stock === 0 ? 'Out of stock' : 'Add to cart'}
-                        </Button>
+                        {product.stock === 0 ? (
+                            <Button size="lg" disabled>
+                                Out of stock
+                            </Button>
+                        ) : (
+                            <Form
+                                action={`/cart/items/${product.slug}`}
+                                method="post"
+                                options={{ preserveScroll: true }}
+                                className="flex w-full flex-col gap-2"
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <div className="flex items-end gap-3">
+                                            <Field className="w-24">
+                                                <FieldLabel htmlFor="quantity">Quantity</FieldLabel>
+                                                <Input
+                                                    id="quantity"
+                                                    name="quantity"
+                                                    type="number"
+                                                    min={1}
+                                                    max={product.stock}
+                                                    defaultValue={1}
+                                                    aria-invalid={Boolean(errors.quantity)}
+                                                />
+                                            </Field>
+                                            <Button type="submit" size="lg" disabled={processing}>
+                                                Add to cart
+                                            </Button>
+                                        </div>
+                                        {errors.quantity && <FieldError errors={[{ message: errors.quantity }]} />}
+                                    </>
+                                )}
+                            </Form>
+                        )}
                     </div>
                 </div>
             </section>

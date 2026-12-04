@@ -160,20 +160,22 @@ Tips:
 - `Option` methods: `map`, `unwrap_or`, `entry().or_insert()`
 
 **Steps**
-- [ ] **Cart basics** (stored in the session)
-  - [ ] Add to cart from the product page
-  - [ ] Change quantity
-  - [ ] Remove an item
-- [ ] **Cart page**
-  - [ ] Line totals and a grand total
-  - [ ] Empty-cart message
-- [ ] **Rules**
-  - [ ] Can't add more than what's in stock
-  - [ ] Unpublished or deleted products drop out of the cart
-- [ ] **Header**
-  - [ ] Cart count shown on every page (shared Inertia prop)
-- [ ] **Tests**
-  - [ ] Add, update, remove; totals are right; stock limit holds
+- [x] **Cart basics** (stored in the session)
+  - [x] Add to cart from the product page
+  - [x] Change quantity
+  - [x] Remove an item
+- [x] **Cart page**
+  - [x] Line totals and a grand total
+  - [x] Empty-cart message
+- [x] **Rules**
+  - [x] Can't add more than what's in stock
+  - [x] Unpublished or deleted products drop out of the cart
+- [x] **Header**
+  - [x] Cart count shown on every page (shared Inertia prop)
+  - [x] Cart drawer (shadcn `Sheet`) from the header; opens by itself after "Add to cart"
+- [x] **Tests**
+  - [x] `Cart` unit tests in `src/models/cart.rs` (`cargo test --lib`)
+  - [x] Add, update, remove; totals are right; stock limit holds (`tests/cart.rs`)
 
 **Try it yourself**
 - Model the cart as `HashMap<u64, u32>` (product id → quantity). Write `add`, `set_quantity` and `remove` as methods on a `Cart` struct, with unit tests, before touching any handler.

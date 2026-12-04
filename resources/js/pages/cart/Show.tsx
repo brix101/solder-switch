@@ -1,0 +1,67 @@
+import { Link, usePage } from '@inertiajs/react';
+import { ShoppingBagIcon } from 'lucide-react';
+
+import { CartLineItem } from '@/components/cart/cart-line-item';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { SiteLayout } from '@/layouts/site-layout';
+import { formatPrice } from '@/lib/money';
+import type { SharedProps } from '@/types';
+
+export default function CartShow() {
+    const { cart } = usePage<SharedProps>().props;
+
+    return (
+        <SiteLayout title="Cart">
+            <section className="mx-auto max-w-6xl px-6 py-12">
+                <h1 className="text-3xl font-semibold tracking-tight">Your cart</h1>
+
+                {cart.lines.length === 0 ? (
+                    <div className="mt-10 flex flex-col items-center gap-4 rounded-xl border border-dashed p-12 text-center text-muted-foreground">
+                        <ShoppingBagIcon className="size-10 opacity-40" aria-hidden="true" />
+                        <p>Your cart is empty.</p>
+                        <Link href="/products" className={buttonVariants({ variant: 'outline' })}>
+                            Browse keyboards
+                        </Link>
+                    </div>
+                ) : (
+                    <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
+                        <ul className="divide-y rounded-xl border px-4">
+                            {cart.lines.map((line) => (
+                                <CartLineItem key={line.product.id} line={line} />
+                            ))}
+                        </ul>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Summary</CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-2 text-sm">
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>Items</span>
+                                    <span>{cart.count}</span>
+                                </div>
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>Shipping</span>
+                                    <span>At checkout</span>
+                                </div>
+                                <Separator className="my-2" />
+                                <div className="flex justify-between text-base font-medium">
+                                    <span>Total</span>
+                                    <span>{formatPrice(cart.total)}</span>
+                                </div>
+                            </CardContent>
+                            <CardFooter>
+                                {/* TODO(checkout): Stripe Checkout in Stage 3. */}
+                                <Button size="lg" className="w-full" disabled title="Coming in Stage 3">
+                                    Checkout
+                                </Button>
+                            </CardFooter>
+                        </Card>
+                    </div>
+                )}
+            </section>
+        </SiteLayout>
+    );
+}

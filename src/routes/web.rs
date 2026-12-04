@@ -2,13 +2,18 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, dashboard, home, products, registration, session};
+use crate::http::handlers::{admin, cart, cart_items, dashboard, home, products, registration, session};
 use crate::http::middleware::ensure_admin;
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
     route.get("/products", products::index);
     route.get("/products/{product}", products::show);
+
+    route.get("/cart", cart::show);
+    route.post("/cart/items/{product}", cart_items::store);
+    route.put("/cart/items/{product}", cart_items::update);
+    route.delete("/cart/items/{product}", cart_items::destroy);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
