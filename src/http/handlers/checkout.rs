@@ -18,7 +18,13 @@ pub async fn store(session: Session, auth: Auth<User>) -> laravel::Result<Respon
     }
 
     let user = auth.user().await?;
-    let (mut order, items) = Order::place(&cart, user.as_ref().map(|user| user.id)).await?;
+    let (mut order, items) = match Order::place(&cart, user.as_ref().map(|user| user.id)).await? {
+        Ok(placed) => placed,
+        Err(out_of_stock) => {
+            inertia::flash("error", out_of_stock.to_string())?;
+            return Ok(Redirect::to("/cart").into_response());
+        }
+    };
 
     let checkout =
         stripe::create_checkout_session(&order, &items, user.as_ref().map(|user| user.email.as_str())).await?;

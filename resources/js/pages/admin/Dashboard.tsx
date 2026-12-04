@@ -5,12 +5,16 @@ import { StatCard } from '@/components/admin/stat-card';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AdminLayout } from '@/layouts/admin-layout';
+import { formatPrice } from '@/lib/money';
 
 interface Props {
     stats: {
         products: number;
         published: number;
         outOfStock: number;
+        toShip: number;
+        /** In cents: paid, shipped and delivered orders. */
+        revenue: number;
     };
 }
 
@@ -34,9 +38,13 @@ export default function AdminDashboard({ stats }: Props) {
                     value={stats.outOfStock}
                     hint="Published, but none left"
                 />
-                {/* TODO(orders): fill these in Stage 4. */}
-                <StatCard label="Orders" icon={ReceiptIcon} />
-                <StatCard label="Revenue" icon={DollarSignIcon} />
+                <StatCard label="To ship" icon={ReceiptIcon} value={stats.toShip} hint="Paid, waiting to be shipped" />
+                <StatCard
+                    label="Revenue"
+                    icon={DollarSignIcon}
+                    value={formatPrice(stats.revenue)}
+                    hint="Paid, shipped and delivered"
+                />
             </div>
 
             <Card>
@@ -45,6 +53,9 @@ export default function AdminDashboard({ stats }: Props) {
                     <CardDescription>What you can manage here today.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
+                    <Link href="/admin/orders?status=paid" className={buttonVariants({ variant: 'outline' })}>
+                        Orders to ship
+                    </Link>
                     <Link href="/admin/products" className={buttonVariants({ variant: 'outline' })}>
                         Manage products
                     </Link>

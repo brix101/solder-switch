@@ -1,22 +1,32 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { ShoppingBagIcon } from 'lucide-react';
+import { CircleAlertIcon, ShoppingBagIcon } from 'lucide-react';
 
 import { CartLineItem } from '@/components/cart/cart-line-item';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
-import type { SharedProps } from '@/types';
+import type { FlashData, SharedProps } from '@/types';
 
 export default function CartShow() {
-    const { cart } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { cart } = page.props;
+    const flash = page.flash as FlashData;
 
     return (
         <SiteLayout title="Cart">
             <section className="mx-auto max-w-6xl px-6 py-12">
                 <h1 className="text-3xl font-semibold tracking-tight">Your cart</h1>
+
+                {typeof flash?.error === 'string' && (
+                    <Alert variant="destructive" className="mt-6">
+                        <CircleAlertIcon />
+                        <AlertDescription>{flash.error}</AlertDescription>
+                    </Alert>
+                )}
 
                 {cart.lines.length === 0 ? (
                     <div className="mt-10 flex flex-col items-center gap-4 rounded-xl border border-dashed p-12 text-center text-muted-foreground">

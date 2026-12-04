@@ -16,6 +16,9 @@ const API: &str = "https://api.stripe.com/v1";
 /// Older signed webhooks are rejected, so a captured request can't be replayed later.
 const TOLERANCE_SECONDS: i64 = 300;
 
+/// How long a customer has to pay before the session expires and the stock goes back on sale.
+const CHECKOUT_MINUTES: i64 = 31;
+
 #[derive(Debug, Deserialize)]
 pub struct CheckoutSession {
     pub id: String,
@@ -47,6 +50,11 @@ pub async fn create_checkout_session(
         ("success_url".to_owned(), url::to("/checkout/success")),
         // Cancelling on Stripe's page brings the customer back to their cart, untouched.
         ("cancel_url".to_owned(), url::to("/cart")),
+        // The order holds its stock until then; Stripe's minimum is 30 minutes.
+        (
+            "expires_at".to_owned(),
+            (unix_now() + CHECKOUT_MINUTES * 60).to_string(),
+        ),
     ];
 
     if let Some(email) = customer_email {
@@ -80,6 +88,7 @@ pub async fn create_checkout_session(
 #[derive(Debug)]
 pub enum StripeEvent {
     CheckoutCompleted(CheckoutSession),
+    CheckoutExpired(CheckoutSession),
     Other(String),
 }
 
@@ -101,6 +110,7 @@ impl StripeEvent {
 
         Ok(match event.kind.as_str() {
             "checkout.session.completed" => Self::CheckoutCompleted(serde_json::from_value(event.data.object)?),
+            "checkout.session.expired" => Self::CheckoutExpired(serde_json::from_value(event.data.object)?),
             _ => Self::Other(event.kind),
         })
     }

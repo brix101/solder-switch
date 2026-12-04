@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { ArrowLeftIcon, ShieldIcon } from 'lucide-react';
+import { ArrowLeftIcon, ReceiptIcon, ShieldIcon } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,6 +30,11 @@ export default function Dashboard({ name, email, canViewAdmin }: Props) {
                                 Admin
                             </Link>
                         )}
+
+                        <Link href="/orders" className={buttonVariants({ variant: 'secondary' })}>
+                            <ReceiptIcon data-icon="inline-start" />
+                            Your orders
+                        </Link>
 
                         <Link href="/" className={buttonVariants({ variant: 'secondary' })}>
                             <ArrowLeftIcon data-icon="inline-start" />

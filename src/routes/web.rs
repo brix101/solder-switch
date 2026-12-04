@@ -3,7 +3,7 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, cart, cart_items, checkout, dashboard, home, products, registration, session, stripe_webhooks,
+    admin, cart, cart_items, checkout, dashboard, home, orders, products, registration, session, stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
@@ -34,6 +34,8 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);
         route.post("/logout", session::destroy);
+        route.get("/orders", orders::index);
+        route.get("/orders/{order}", orders::show);
     });
 
     route
@@ -47,6 +49,9 @@ pub fn routes(route: &mut Router) {
             route.get("/products/{product}/edit", admin::products::edit);
             route.put("/products/{product}", admin::products::update);
             route.delete("/products/{product}", admin::products::destroy);
+            route.get("/orders", admin::orders::index);
+            route.get("/orders/{order}", admin::orders::show);
+            route.put("/orders/{order}", admin::orders::update);
         });
 
     route

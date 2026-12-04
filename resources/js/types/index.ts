@@ -29,6 +29,7 @@ export interface Product {
 /** One-time messages from `inertia::flash`, shown on the next page. */
 export interface FlashData {
     success?: string;
+    error?: string;
     /** The name of the product just added to the cart; opens the cart drawer. */
     cartAdded?: string;
 }
@@ -49,14 +50,19 @@ export interface CartSummary {
     total: number;
 }
 
+/** Matches `OrderStatus` in `src/models/order.rs`. */
+export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+
 /** Matches `Order` in `src/models/order.rs`. */
 export interface Order {
     id: number;
-    status: 'pending' | 'paid';
+    status: OrderStatus;
     email: string | null;
     /** In cents. */
     total: number;
     paid_at: string | null;
+    tracking_number: string | null;
+    shipped_at: string | null;
     created_at: string;
 }
 

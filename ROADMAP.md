@@ -210,7 +210,7 @@ Tips:
   - [x] Verify Stripe's signature (HMAC-SHA256, 5-minute window)
   - [x] Mark the order paid and take stock in one transaction; ignore repeat events
 - [x] **Testing**
-  - [x] Full flow with Stripe's test cards (`stripe listen --events checkout.session.completed --forward-to localhost:8000/stripe/webhook`; card `4242 4242 4242 4242`)
+  - [x] Full flow with Stripe's test cards (`stripe listen --events checkout.session.completed,checkout.session.expired --forward-to localhost:8000/stripe/webhook`; card `4242 4242 4242 4242`)
   - [x] Unit tests for the signature check and event parsing in `src/stripe.rs` (`cargo test --lib`)
   - [x] Tests with a faked Stripe response and signed webhooks (`tests/checkout.rs`)
 
@@ -231,21 +231,25 @@ Tips:
 - Transactions with async closures
 
 **Steps**
-- [ ] **Database**
-  - [ ] Migration: `orders` and `order_items` (done early, in Stage 3)
-  - [ ] Copy the product name and price into each order item (done early, in Stage 3)
-  - [ ] Order status `enum`: `Pending` → `Paid` → `Shipped` → `Delivered` (plus `Cancelled`); Stage 3 has `Pending` and `Paid`
-- [ ] **Customer pages**
-  - [ ] Order history
-  - [ ] Order detail (only your own: another customer's order gives 404)
-- [ ] **Admin pages**
-  - [ ] List orders, filter by status
-  - [ ] Mark as shipped, add a tracking number
-- [ ] **Stock**
-  - [ ] Reduce stock when an order is paid, in a transaction (done early, in Stage 3's webhook)
-  - [ ] Handle two people buying the last one
-- [ ] **Tests**
-  - [ ] Status changes, stock, customers see only their own orders
+- [x] **Database**
+  - [x] Migration: `orders` and `order_items` (done early, in Stage 3)
+  - [x] Copy the product name and price into each order item (done early, in Stage 3)
+  - [x] Migration: `tracking_number` and `shipped_at` on `orders`
+  - [x] Order status `enum`: `Pending` → `Paid` → `Shipped` → `Delivered` (plus `Cancelled`), with `can_become` / `transition_to` in `src/models/order.rs`
+- [x] **Customer pages**
+  - [x] Order history at `/orders` (paid orders only; unpaid checkouts aren't listed), linked from the dashboard
+  - [x] Order detail (only your own: another customer's order gives 404)
+- [x] **Admin pages**
+  - [x] List orders, filter by status (`/admin/orders?status=paid`), with counts
+  - [x] Mark as shipped with a tracking number, mark delivered, cancel (puts the stock back; refund in Stripe)
+  - [x] Dashboard: orders to ship and revenue
+- [x] **Stock**
+  - [x] Set stock aside at checkout, in a transaction with the product rows locked (`lock_for_update`)
+  - [x] Handle two people buying the last one: the second checkout waits for the lock, then gets "just sold out"
+  - [x] Checkout sessions expire after 31 minutes; `checkout.session.expired` cancels the order and puts the stock back
+- [x] **Tests**
+  - [x] Status changes: unit tests in `src/models/order.rs` (`cargo test --lib`)
+  - [x] Stock, the last one, expiry (`tests/checkout.rs`); customers see only their own orders (`tests/orders.rs`); admin (`tests/admin_orders.rs`)
 
 **Try it yourself**
 - Write `fn next(self) -> Result<OrderStatus, InvalidTransition>` so `Delivered → Shipped` is impossible. Unit-test every allowed and forbidden move.
@@ -269,6 +273,7 @@ Tips:
   - [ ] Shipped, with tracking
 - [ ] **Customer accounts**
   - [x] Sign up (`/sign-up`, tests in `tests/registration.rs`)
+  - [ ] Link guest orders to an account by email, but only once the email is verified (otherwise anyone could sign up with someone else's email and see their orders)
   - [ ] Password reset
 - [ ] **Discount codes**
   - [ ] Codes table (percent or fixed, expiry)

@@ -1,4 +1,4 @@
-use app::models::{Cart, Order, OrderStatus, Product, User};
+use app::models::{Cart, Order, OrderItem, OrderStatus, Product, User};
 use app::stripe;
 use laravel::http::{Method, client};
 use laravel::model::create;
@@ -24,10 +24,10 @@ fn fake_stripe() -> client::HttpFake {
         .prevent_stray_requests()
 }
 
-fn completed_event(session_id: &str) -> String {
+fn event(kind: &str, session_id: &str) -> String {
     json!({
         "id": "evt_1",
-        "type": "checkout.session.completed",
+        "type": kind,
         "data": { "object": {
             "id": session_id,
             "payment_status": "paid",
@@ -45,12 +45,30 @@ async fn send_webhook(app: &Application, payload: &str, signature: &str) -> Test
         .await
 }
 
+async fn send_signed(app: &Application, payload: &str) -> TestResponse {
+    send_webhook(app, payload, &stripe::sign(payload.as_bytes(), "whsec_test")).await
+}
+
+/// A pending order for two of `product`, as checkout leaves it: the two are already out of stock.
+async fn pending_order(product: &Product, session_id: &str) -> laravel::Result<Order> {
+    let order = create!(Order::factory() { stripe_session_id: session_id }).await?;
+    create!(OrderItem {
+        order_id: order.id,
+        product_id: product.id,
+        name: product.name.clone(),
+        price: product.price,
+        quantity: 2,
+    })
+    .await?;
+    Ok(order)
+}
+
 async fn order_for(session_id: &str) -> laravel::Result<Order> {
-    Ok(Order::query()
-        .filter(Order::stripe_session_id.eq(session_id))
-        .first()
-        .await?
-        .expect("the order exists"))
+    Ok(Order::for_stripe_session(session_id).await?.expect("the order exists"))
+}
+
+async fn stock_of(product: &Product) -> laravel::Result<i32> {
+    Ok(Product::find(product.id).await?.expect("the product exists").stock)
 }
 
 #[laravel::test]
@@ -84,10 +102,48 @@ async fn checkout_saves_a_pending_order_and_sends_the_customer_to_stripe(app: Ap
             && form["mode"] == "payment"
             && form["client_reference_id"] == order_id.as_str()
             && form["customer_email"] == user.email.as_str()
+            && form["expires_at"].is_string()
             && form["line_items[0][quantity]"] == "2"
             && form["line_items[0][price_data][unit_amount]"] == "18900"
             && form["line_items[0][price_data][product_data][name]"] == "Split 42"
     });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn checkout_sets_the_stock_aside(app: Application) -> laravel::Result<()> {
+    let _http = fake_stripe();
+    let product = create!(Product::factory().published() { stock: 5 }).await?;
+
+    app.post("/checkout")
+        .with_session(json!({ "cart": cart_of(&[(&product, 2)]) }))
+        .await
+        .assert_redirect_to(STRIPE_PAGE);
+
+    assert_eq!(stock_of(&product).await?, 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_last_one_goes_to_the_first_checkout(app: Application) -> laravel::Result<()> {
+    let http = fake_stripe();
+    let product = create!(Product::factory().published() { name: "Split 42", stock: 1 }).await?;
+    let cart = json!({ "cart": cart_of(&[(&product, 1)]) });
+
+    app.post("/checkout")
+        .with_session(&cart)
+        .await
+        .assert_redirect_to(STRIPE_PAGE);
+    app.post("/checkout")
+        .with_session(&cart)
+        .await
+        .assert_redirect_to("/cart");
+
+    assert_eq!(Order::query().count().await?, 1);
+    assert_eq!(stock_of(&product).await?, 0);
+    http.assert_sent_count(1);
 
     Ok(())
 }
@@ -143,20 +199,11 @@ async fn the_success_page_needs_a_checkout_from_this_browser(app: Application) {
 }
 
 #[laravel::test]
-async fn the_webhook_marks_the_order_paid_and_takes_stock(app: Application) -> laravel::Result<()> {
-    let product = create!(Product::factory().published() { stock: 5 }).await?;
-    let order = create!(Order::factory() { stripe_session_id: "cs_test_paid" }).await?;
-    create!(app::models::OrderItem {
-        order_id: order.id,
-        product_id: product.id,
-        name: product.name.clone(),
-        price: product.price,
-        quantity: 2,
-    })
-    .await?;
+async fn the_paid_webhook_marks_the_order_paid(app: Application) -> laravel::Result<()> {
+    let product = create!(Product::factory().published() { stock: 3 }).await?;
+    pending_order(&product, "cs_test_paid").await?;
 
-    let payload = completed_event("cs_test_paid");
-    send_webhook(&app, &payload, &stripe::sign(payload.as_bytes(), "whsec_test"))
+    send_signed(&app, &event("checkout.session.completed", "cs_test_paid"))
         .await
         .assert_ok();
 
@@ -164,30 +211,61 @@ async fn the_webhook_marks_the_order_paid_and_takes_stock(app: Application) -> l
     assert_eq!(order.status, OrderStatus::Paid);
     assert_eq!(order.email.as_deref(), Some("ada@example.com"));
     assert!(order.paid_at.is_some());
-    assert_eq!(Product::find(product.id).await?.expect("the product exists").stock, 3);
+    assert_eq!(
+        stock_of(&product).await?,
+        3,
+        "the stock was already set aside at checkout"
+    );
 
     Ok(())
 }
 
 #[laravel::test]
-async fn a_repeated_webhook_takes_stock_only_once(app: Application) -> laravel::Result<()> {
-    let product = create!(Product::factory().published() { stock: 5 }).await?;
-    let order = create!(Order::factory() { stripe_session_id: "cs_test_twice" }).await?;
-    create!(app::models::OrderItem {
-        order_id: order.id,
-        product_id: product.id,
-        name: product.name.clone(),
-        price: product.price,
-        quantity: 2,
-    })
-    .await?;
+async fn a_repeated_paid_webhook_changes_nothing(app: Application) -> laravel::Result<()> {
+    let product = create!(Product::factory().published() { stock: 3 }).await?;
+    pending_order(&product, "cs_test_twice").await?;
+    let payload = event("checkout.session.completed", "cs_test_twice");
 
-    let payload = completed_event("cs_test_twice");
-    let signature = stripe::sign(payload.as_bytes(), "whsec_test");
-    send_webhook(&app, &payload, &signature).await.assert_ok();
-    send_webhook(&app, &payload, &signature).await.assert_ok();
+    send_signed(&app, &payload).await.assert_ok();
+    let first = order_for("cs_test_twice").await?;
+    send_signed(&app, &payload).await.assert_ok();
+    let second = order_for("cs_test_twice").await?;
 
-    assert_eq!(Product::find(product.id).await?.expect("the product exists").stock, 3);
+    assert_eq!(second.status, OrderStatus::Paid);
+    assert_eq!(second.paid_at, first.paid_at);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_expired_checkout_puts_the_stock_back_once(app: Application) -> laravel::Result<()> {
+    let product = create!(Product::factory().published() { stock: 3 }).await?;
+    pending_order(&product, "cs_test_expired").await?;
+    let payload = event("checkout.session.expired", "cs_test_expired");
+
+    send_signed(&app, &payload).await.assert_ok();
+    send_signed(&app, &payload).await.assert_ok();
+
+    assert_eq!(order_for("cs_test_expired").await?.status, OrderStatus::Cancelled);
+    assert_eq!(stock_of(&product).await?, 5);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_expired_event_leaves_a_paid_order_alone(app: Application) -> laravel::Result<()> {
+    let product = create!(Product::factory().published() { stock: 3 }).await?;
+    pending_order(&product, "cs_test_late").await?;
+
+    send_signed(&app, &event("checkout.session.completed", "cs_test_late"))
+        .await
+        .assert_ok();
+    send_signed(&app, &event("checkout.session.expired", "cs_test_late"))
+        .await
+        .assert_ok();
+
+    assert_eq!(order_for("cs_test_late").await?.status, OrderStatus::Paid);
+    assert_eq!(stock_of(&product).await?, 3);
 
     Ok(())
 }
@@ -196,7 +274,7 @@ async fn a_repeated_webhook_takes_stock_only_once(app: Application) -> laravel::
 async fn a_webhook_with_a_bad_signature_is_rejected(app: Application) -> laravel::Result<()> {
     create!(Order::factory() { stripe_session_id: "cs_test_forged" }).await?;
 
-    let payload = completed_event("cs_test_forged");
+    let payload = event("checkout.session.completed", "cs_test_forged");
     send_webhook(&app, &payload, &stripe::sign(payload.as_bytes(), "whsec_wrong"))
         .await
         .assert_status(400);
@@ -211,7 +289,5 @@ async fn a_webhook_with_a_bad_signature_is_rejected(app: Application) -> laravel
 async fn other_webhook_events_are_ignored(app: Application) {
     let payload = json!({ "type": "invoice.paid", "data": { "object": {} } }).to_string();
 
-    send_webhook(&app, &payload, &stripe::sign(payload.as_bytes(), "whsec_test"))
-        .await
-        .assert_ok();
+    send_signed(&app, &payload).await.assert_ok();
 }

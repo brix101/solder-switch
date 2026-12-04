@@ -1,5 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
+    CircleAlertIcon,
     CircleCheckIcon,
     KeyboardIcon,
     LayoutDashboardIcon,
@@ -60,7 +61,7 @@ const navigation: { label: string; items: NavItem[] }[] = [
         label: 'Store',
         items: [
             { title: 'Products', href: '/admin/products', icon: PackageIcon },
-            { title: 'Orders', href: '/admin/orders', icon: ReceiptIcon, comingSoon: true },
+            { title: 'Orders', href: '/admin/orders', icon: ReceiptIcon },
             { title: 'Customers', href: '/admin/customers', icon: UsersIcon, comingSoon: true },
         ],
     },
@@ -223,6 +224,15 @@ function AdminBreadcrumbs({ items }: { items: Crumb[] }) {
 
 function FlashMessage() {
     const flash = usePage().flash as FlashData;
+
+    if (typeof flash?.error === 'string') {
+        return (
+            <Alert variant="destructive">
+                <CircleAlertIcon />
+                <AlertDescription>{flash.error}</AlertDescription>
+            </Alert>
+        );
+    }
 
     if (typeof flash?.success !== 'string') {
         return null;

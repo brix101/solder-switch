@@ -1,3 +1,5 @@
+use std::fmt;
+
 use laravel::db;
 use laravel::model::{Faker, IntoCreate, create, factory, model, update};
 use laravel::prelude::*;
@@ -9,10 +11,76 @@ use crate::models::{CartSummary, Product};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum OrderStatus {
-    /// Created at checkout; waiting for Stripe's webhook.
+    /// Created at checkout, with its stock set aside; waiting for Stripe's webhook.
     #[default]
     Pending,
     Paid,
+    Shipped,
+    Delivered,
+    /// Never paid (the Stripe session expired), or cancelled by an admin. Its stock is back on sale.
+    Cancelled,
+}
+
+impl OrderStatus {
+    pub const ALL: [Self; 5] = [
+        Self::Pending,
+        Self::Paid,
+        Self::Shipped,
+        Self::Delivered,
+        Self::Cancelled,
+    ];
+
+    pub fn can_become(self, next: Self) -> bool {
+        use OrderStatus::*;
+
+        matches!(
+            (self, next),
+            (Pending, Paid | Cancelled) | (Paid, Shipped | Cancelled) | (Shipped, Delivered)
+        )
+    }
+
+    pub fn transition_to(self, next: Self) -> Result<Self, InvalidTransition> {
+        if self.can_become(next) {
+            Ok(next)
+        } else {
+            Err(InvalidTransition { from: self, to: next })
+        }
+    }
+}
+
+impl fmt::Display for OrderStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Pending => "pending",
+            Self::Paid => "paid",
+            Self::Shipped => "shipped",
+            Self::Delivered => "delivered",
+            Self::Cancelled => "cancelled",
+        })
+    }
+}
+
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[error("an order can't go from {from} to {to}")]
+pub struct InvalidTransition {
+    pub from: OrderStatus,
+    pub to: OrderStatus,
+}
+
+/// Checkout found less stock than the cart asks for.
+#[derive(Debug, PartialEq, Eq)]
+pub struct OutOfStock {
+    pub name: String,
+    pub left: i32,
+}
+
+impl fmt::Display for OutOfStock {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.left {
+            ..=0 => write!(f, "{} just sold out.", self.name),
+            left => write!(f, "Only {left} of {} left. Your cart was updated.", self.name),
+        }
+    }
 }
 
 #[model]
@@ -26,6 +94,8 @@ pub struct Order {
     pub total: i64,
     pub stripe_session_id: Option<String>,
     pub paid_at: Option<Timestamp>,
+    pub tracking_number: Option<String>,
+    pub shipped_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -46,31 +116,68 @@ pub struct OrderItem {
 }
 
 impl Order {
-    /// Saves a pending order with a copy of every cart line.
-    pub async fn place(cart: &CartSummary, user_id: Option<u64>) -> laravel::Result<(Self, Vec<OrderItem>)> {
+    /// Sets the cart's stock aside and saves a pending order with a copy of every line.
+    ///
+    /// The product rows stay locked until the transaction ends, so when two people check out the
+    /// last keyboard at once, the second one waits, then sees it's gone.
+    pub async fn place(
+        cart: &CartSummary,
+        user_id: Option<u64>,
+    ) -> laravel::Result<Result<(Self, Vec<OrderItem>), OutOfStock>> {
         db::transaction(async |_tx| {
-            let order = create!(Order {
-                user_id,
-                total: cart.total
-            })
-            .await?;
+            let ids: Vec<i64> = cart.lines.iter().map(|line| line.product.product.id).collect();
+            // Locking in id order means two checkouts never wait on each other in a circle.
+            let products = Product::query()
+                .filter(Product::id.is_in(&ids))
+                .order_by(Product::id.asc())
+                .lock_for_update()
+                .get()
+                .await?;
 
-            let mut items = Vec::with_capacity(cart.lines.len());
+            let mut wanted = Vec::with_capacity(cart.lines.len());
             for line in &cart.lines {
-                let product = &line.product.product;
+                let quantity = i32::try_from(line.quantity).unwrap_or(i32::MAX);
+                let product = products
+                    .iter()
+                    .find(|product| product.id == line.product.product.id && product.published);
+
+                match product {
+                    Some(product) if product.stock >= quantity => wanted.push((product, quantity)),
+                    _ => {
+                        return Ok(Err(OutOfStock {
+                            name: line.product.product.name.clone(),
+                            left: product.map_or(0, |product| product.stock),
+                        }));
+                    }
+                }
+            }
+
+            let total = wanted
+                .iter()
+                .map(|(product, quantity)| i64::from(product.price) * i64::from(*quantity))
+                .sum::<i64>();
+            let order = create!(Order { user_id, total }).await?;
+
+            let mut items = Vec::with_capacity(wanted.len());
+            for (product, quantity) in wanted {
+                update!(Product::query().filter(Product::id.eq(product.id)) {
+                    stock -= quantity,
+                })
+                .await?;
+
                 items.push(
                     create!(OrderItem {
                         order_id: order.id,
                         product_id: product.id,
                         name: product.name.clone(),
                         price: product.price,
-                        quantity: i32::try_from(line.quantity).ok().or_abort(422)?,
+                        quantity,
                     })
                     .await?,
                 );
             }
 
-            Ok((order, items))
+            Ok(Ok((order, items)))
         })
         .await
     }
@@ -83,18 +190,39 @@ impl Order {
             .await
     }
 
-    /// Marks the order for a Checkout session paid and takes its items out of stock.
-    /// Returns `false` when it was already paid, so a repeated webhook changes nothing.
+    pub async fn for_stripe_session(stripe_session_id: &str) -> laravel::Result<Option<Self>> {
+        Order::query()
+            .filter(Order::stripe_session_id.eq(stripe_session_id))
+            .first()
+            .await
+    }
+
+    /// Marks the order for a Checkout session paid. Its stock was set aside at checkout.
+    /// Returns `false` when it wasn't pending, so a repeated webhook changes nothing.
     pub async fn mark_paid(stripe_session_id: &str, email: Option<String>) -> laravel::Result<bool> {
+        // One conditional UPDATE: only the first webhook finds the order still pending.
+        let updated = update!(Order::query()
+            .filter(Order::stripe_session_id.eq(stripe_session_id))
+            .filter(Order::status.eq(OrderStatus::Pending))
+        {
+            status: OrderStatus::Paid,
+            paid_at: laravel::now(),
+            email: email,
+        })
+        .await?;
+
+        Ok(updated > 0)
+    }
+
+    /// Cancels an unpaid order whose Checkout session expired and puts its stock back on sale.
+    /// Returns `false` when it wasn't pending.
+    pub async fn expire(stripe_session_id: &str) -> laravel::Result<bool> {
         db::transaction(async |_tx| {
-            // One conditional UPDATE: only the first webhook finds the order still pending.
             let updated = update!(Order::query()
                 .filter(Order::stripe_session_id.eq(stripe_session_id))
                 .filter(Order::status.eq(OrderStatus::Pending))
             {
-                status: OrderStatus::Paid,
-                paid_at: laravel::now(),
-                email: email.clone(),
+                status: OrderStatus::Cancelled,
             })
             .await?;
 
@@ -102,24 +230,71 @@ impl Order {
                 return Ok(false);
             }
 
-            let order = Order::query()
-                .filter(Order::stripe_session_id.eq(stripe_session_id))
-                .first()
-                .await?
-                .or_abort(404)?;
-
-            for item in order.items().await? {
-                if let Some(product_id) = item.product_id {
-                    update!(Product::query().filter(Product::id.eq(product_id)) {
-                        stock -= item.quantity,
-                    })
-                    .await?;
-                }
+            if let Some(order) = Order::for_stripe_session(stripe_session_id).await? {
+                order.restock().await?;
             }
 
             Ok(true)
         })
         .await
+    }
+
+    /// Moves the order to `next`, if that's an allowed step: shipping records the tracking number,
+    /// and cancelling puts the stock back. Refunds are made in Stripe's dashboard.
+    pub async fn change_status(
+        &self,
+        next: OrderStatus,
+        tracking_number: Option<String>,
+    ) -> laravel::Result<Result<(), InvalidTransition>> {
+        if let Err(invalid) = self.status.transition_to(next) {
+            return Ok(Err(invalid));
+        }
+
+        db::transaction(async |_tx| {
+            // Guarded by the status we read, so two admins can't cancel (and restock) twice.
+            let updated = update!(Order::query()
+                .filter(Order::id.eq(self.id))
+                .filter(Order::status.eq(self.status))
+            {
+                status: next,
+            })
+            .await?;
+
+            if updated == 0 {
+                return Ok(Err(InvalidTransition {
+                    from: self.status,
+                    to: next,
+                }));
+            }
+
+            match next {
+                OrderStatus::Shipped => {
+                    update!(Order::query().filter(Order::id.eq(self.id)) {
+                        tracking_number: tracking_number.clone(),
+                        shipped_at: laravel::now(),
+                    })
+                    .await?;
+                }
+                OrderStatus::Cancelled => self.restock().await?,
+                _ => {}
+            }
+
+            Ok(Ok(()))
+        })
+        .await
+    }
+
+    async fn restock(&self) -> laravel::Result<()> {
+        for item in self.items().await? {
+            if let Some(product_id) = item.product_id {
+                update!(Product::query().filter(Product::id.eq(product_id)) {
+                    stock += item.quantity,
+                })
+                .await?;
+            }
+        }
+
+        Ok(())
     }
 }
 
@@ -132,5 +307,58 @@ impl OrderFactory {
             total: fake.number(5_000..=40_000),
             stripe_session_id: format!("cs_test_{}", fake.unique().slug()),
         })
+    }
+
+    pub fn status(self, status: OrderStatus) -> Self {
+        self.state(move |order, _| order.status(status))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OrderStatus::*;
+    use super::*;
+
+    #[test]
+    fn only_the_allowed_steps_are_allowed() {
+        let allowed = [
+            (Pending, Paid),
+            (Pending, Cancelled),
+            (Paid, Shipped),
+            (Paid, Cancelled),
+            (Shipped, Delivered),
+        ];
+
+        for from in OrderStatus::ALL {
+            for to in OrderStatus::ALL {
+                assert_eq!(from.can_become(to), allowed.contains(&(from, to)), "{from:?} → {to:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_delivered_order_cannot_go_back_to_shipped() {
+        assert_eq!(
+            Delivered.transition_to(Shipped),
+            Err(InvalidTransition {
+                from: Delivered,
+                to: Shipped
+            })
+        );
+    }
+
+    #[test]
+    fn out_of_stock_messages() {
+        let sold_out = OutOfStock {
+            name: "Split 42".into(),
+            left: 0,
+        };
+        let one_left = OutOfStock {
+            name: "Split 42".into(),
+            left: 1,
+        };
+
+        assert_eq!(sold_out.to_string(), "Split 42 just sold out.");
+        assert_eq!(one_left.to_string(), "Only 1 of Split 42 left. Your cart was updated.");
     }
 }
