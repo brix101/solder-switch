@@ -75,3 +75,10 @@ export interface OrderItem {
     price: number;
     quantity: number;
 }
+
+/** A sign-in provider on the Settings page, and whether this account has it linked. */
+export interface Connection {
+    provider: string;
+    name: string;
+    connected: boolean;
+}

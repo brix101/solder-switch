@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, cart, cart_items, checkout, dashboard, home, orders, password, products, profile, registration, session,
-    social, stripe_webhooks,
+    admin, cart, cart_items, checkout, connected_accounts, dashboard, home, orders, password, products, profile,
+    registration, session, social, stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
@@ -25,13 +25,15 @@ pub fn routes(route: &mut Router) {
         .post("/stripe/webhook", stripe_webhooks::store)
         .without_middleware::<PreventRequestForgery>();
 
+    // Guests log in here; someone already logged in connects the provider to their account.
+    route.get("/auth/{provider}/redirect", social::redirect);
+    route.get("/auth/{provider}/callback", social::callback);
+
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
         route.get("/sign-up", registration::create);
         route.post("/sign-up", registration::store);
-        route.get("/auth/{provider}/redirect", social::redirect);
-        route.get("/auth/{provider}/callback", social::callback);
     });
 
     route.middleware(Authenticate).group(|route| {
@@ -42,6 +44,7 @@ pub fn routes(route: &mut Router) {
         route.get("/account", profile::edit);
         route.put("/account/profile", profile::update);
         route.put("/account/password", password::update);
+        route.delete("/account/connections/{provider}", connected_accounts::destroy);
     });
 
     route

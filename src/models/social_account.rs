@@ -12,3 +12,17 @@ pub struct SocialAccount {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
+
+impl SocialAccount {
+    /// The providers people can sign in with, in the order Settings lists them.
+    pub const PROVIDERS: [Provider; 1] = [Provider::GOOGLE];
+
+    pub fn provider_name(provider: &Provider) -> &'static str {
+        match provider.as_str() {
+            "google" => "Google",
+            "github" => "GitHub",
+            "microsoft" => "Microsoft",
+            _ => "that account",
+        }
+    }
+}

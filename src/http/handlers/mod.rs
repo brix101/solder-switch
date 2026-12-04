@@ -2,6 +2,7 @@ pub mod admin;
 pub mod cart;
 pub mod cart_items;
 pub mod checkout;
+pub mod connected_accounts;
 pub mod dashboard;
 pub mod home;
 pub mod orders;

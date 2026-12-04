@@ -3,8 +3,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use serde_json::json;
 
-use crate::models::User;
+use crate::models::{SocialAccount, User};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -16,9 +17,31 @@ pub struct UpdateProfile {
     pub email: String,
 }
 
-/// The settings page: profile and password, each with its own form.
-pub async fn edit() -> Page {
-    inertia::render("account/Settings", props! {})
+/// The settings page: profile, connected accounts and password, each with its own form.
+pub async fn edit(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    let linked = SocialAccount::query()
+        .filter(SocialAccount::user_id.eq(user.id))
+        .get()
+        .await?;
+
+    let connections: Vec<_> = SocialAccount::PROVIDERS
+        .iter()
+        .map(|provider| {
+            json!({
+                "provider": provider.as_str(),
+                "name": SocialAccount::provider_name(provider),
+                "connected": linked.iter().any(|account| &account.provider == provider),
+            })
+        })
+        .collect();
+
+    Ok(inertia::render(
+        "account/Settings",
+        props! {
+            hasPassword => user.password.is_some(),
+            connections => connections,
+        },
+    ))
 }
 
 pub async fn update(
