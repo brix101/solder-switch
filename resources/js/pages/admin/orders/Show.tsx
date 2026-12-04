@@ -1,5 +1,5 @@
 import { Form, router } from '@inertiajs/react';
-import { TruckIcon } from 'lucide-react';
+import { ExternalLinkIcon, TruckIcon } from 'lucide-react';
 
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
 import {
@@ -133,6 +133,21 @@ export default function AdminOrderShow({ order, items, customer }: Props) {
 
                     <Card>
                         <CardHeader>
+                            <CardTitle>Emails</CardTitle>
+                            <CardDescription>What the customer receives.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex flex-col gap-2 text-sm">
+                            <EmailPreviewLink href={`${url}/emails/confirmation`}>Order confirmation</EmailPreviewLink>
+                            {order.tracking_number && (
+                                <EmailPreviewLink href={`${url}/emails/shipped`}>
+                                    Shipped, with tracking
+                                </EmailPreviewLink>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
                             <CardTitle>Customer</CardTitle>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-1 text-sm">
@@ -167,5 +182,15 @@ function CancelOrder({ onConfirm }: { onConfirm: () => void }) {
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+    );
+}
+
+/** Emails are plain HTML pages, not Inertia pages, so these are ordinary links in a new tab. */
+function EmailPreviewLink({ href, children }: { href: string; children: React.ReactNode }) {
+    return (
+        <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">
+            {children}
+            <ExternalLinkIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        </a>
     );
 }

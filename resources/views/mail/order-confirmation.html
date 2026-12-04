@@ -1,0 +1,30 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Thanks for your order!</h1>
+    <p>
+        We've received your payment for order #{{ order_id }}. Every keyboard is built by hand,
+        so we'll email you again with a tracking number as soon as it ships.
+    </p>
+
+    {% call mail.table() %}
+        <table>
+            <thead>
+                <tr><th align="left">Keyboard</th><th align="center">Qty</th><th align="right">Price</th></tr>
+            </thead>
+            <tbody>
+                {% for line in lines %}
+                    <tr><td>{{ line.name }}</td><td align="center">{{ line.quantity }}</td><td align="right">{{ line.total }}</td></tr>
+                {% endfor %}
+                <tr><td><strong>Total</strong></td><td></td><td align="right"><strong>{{ total }}</strong></td></tr>
+            </tbody>
+        </table>
+    {% endcall %}
+
+    {% if url %}
+        {{ mail.button("View your order", url) }}
+    {% else %}
+        {{ mail.button("Keep shopping", shop_url, color="secondary") }}
+    {% endif %}
+{% endblock %}

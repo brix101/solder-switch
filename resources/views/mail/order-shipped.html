@@ -1,0 +1,17 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Your order is on its way</h1>
+    <p>Order #{{ order_id }} has left the workshop. Here's your tracking number:</p>
+
+    {% call mail.panel() %}
+        <strong>{{ tracking_number }}</strong>
+    {% endcall %}
+
+    <p>It may take a few hours for the carrier's first scan to appear.</p>
+
+    {% if url %}
+        {{ mail.button("View your order", url) }}
+    {% endif %}
+{% endblock %}

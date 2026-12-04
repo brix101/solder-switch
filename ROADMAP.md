@@ -268,13 +268,21 @@ Tips:
 - Background work: jobs that run outside the request
 
 **Steps**
-- [ ] **Emails** (queued jobs)
-  - [ ] Order confirmation
-  - [ ] Shipped, with tracking
+- [x] **Emails** (queued; `MAIL_MAILER=log` writes them to the `laravel dev` terminal until there's a mail provider)
+  - [x] Order confirmation, queued by the paid webhook (`src/mail.rs`, `resources/views/mail/order-confirmation.html`)
+  - [x] Shipped, with tracking, queued by "Mark shipped"
+  - [x] Previews for admins: "Emails" card on each admin order page
+  - [x] Tests with `mail::fake()` (`tests/order_emails.rs`)
 - [ ] **Customer accounts**
   - [x] Sign up (`/sign-up`, tests in `tests/registration.rs`)
   - [ ] Link guest orders to an account by email, but only once the email is verified (otherwise anyone could sign up with someone else's email and see their orders)
   - [ ] Password reset
+  - [ ] Sign in with Google (`docs/social-login.md`): replace the disabled button; link to an existing account only when Google says the email is verified
+- [ ] **Customer dashboard**
+  - [ ] A real account page in the shop's layout: recent orders, order status at a glance, account details
+  - [ ] Edit name and email, change password
+- [ ] **Dark mode**
+  - [ ] Light / dark / system toggle in the header, remembered between visits
 - [ ] **Discount codes**
   - [ ] Codes table (percent or fixed, expiry)
   - [ ] Apply at the cart
@@ -320,6 +328,8 @@ Tips:
   - [ ] Set `PRODUCT_PHOTOS_DISK=s3` and the `AWS_*` variables (`AWS_ENDPOINT` and `AWS_URL` for R2)
 - [ ] **Domain**
   - [ ] Check the name is free, buy the domain, point it at the host
+- [ ] **Email**
+  - [ ] Pick a provider (such as Resend: `MAIL_MAILER=resend` and `RESEND_API_KEY`), verify the sending domain, set `MAIL_FROM_ADDRESS`
 - [ ] **Payments**
   - [ ] Full test run, then switch Stripe to live mode
   - [ ] Dashboard → Developers → Webhooks: add `https://<domain>/stripe/webhook` for `checkout.session.completed`, and put its `whsec_` secret in production's `STRIPE_WEBHOOK_SECRET`

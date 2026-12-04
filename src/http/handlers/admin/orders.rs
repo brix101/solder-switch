@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Map, Value};
 
+use crate::mail::OrderShipped;
 use crate::models::{Order, OrderStatus, User};
 
 #[laravel::query]
@@ -52,7 +53,14 @@ pub async fn show(order: Order) -> laravel::Result<Page> {
 
 pub async fn update(order: Order, Valid(input): Valid<UpdateOrder>) -> laravel::Result<Redirect> {
     match order.change_status(input.status, input.tracking_number).await? {
-        Ok(()) => inertia::flash("success", format!("Order #{} is now {}.", order.id, input.status))?,
+        Ok(()) => {
+            if input.status == OrderStatus::Shipped
+                && let Some(order) = Order::find(order.id).await?
+            {
+                OrderShipped::queue_for(&order).await?;
+            }
+            inertia::flash("success", format!("Order #{} is now {}.", order.id, input.status))?;
+        }
         Err(invalid) => inertia::flash(
             "error",
             format!("Order #{} can't go from {} to {}.", order.id, invalid.from, invalid.to),

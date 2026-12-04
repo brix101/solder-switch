@@ -52,6 +52,8 @@ pub fn routes(route: &mut Router) {
             route.get("/orders", admin::orders::index);
             route.get("/orders/{order}", admin::orders::show);
             route.put("/orders/{order}", admin::orders::update);
+            route.get("/orders/{order}/emails/confirmation", admin::order_emails::confirmation);
+            route.get("/orders/{order}/emails/shipped", admin::order_emails::shipped);
         });
 
     route
