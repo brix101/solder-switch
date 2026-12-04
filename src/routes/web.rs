@@ -2,10 +2,12 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, dashboard, home, registration, session};
+use crate::http::handlers::{admin, dashboard, home, products, registration, session};
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
+    route.get("/products", products::index);
+    route.get("/products/{product}", products::show);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);

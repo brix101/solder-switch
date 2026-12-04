@@ -1,14 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowRightIcon, CpuIcon, KeyboardIcon, PackageCheckIcon, ScanSearchIcon, WrenchIcon } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { ArrowRightIcon, CpuIcon, PackageCheckIcon, ScanSearchIcon, WrenchIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-
-interface Props {
-    loggedIn: boolean;
-}
+import { SiteLayout } from '@/layouts/site-layout';
 
 const builds = [
     {
@@ -51,58 +47,14 @@ const steps = [
     },
 ];
 
-export default function Home({ loggedIn }: Props) {
+export default function Home() {
     return (
-        <>
-            <Head title="Handmade keyboards" />
-
-            <div className="min-h-screen bg-background text-foreground">
-                <SiteHeader loggedIn={loggedIn} />
-
-                <main>
-                    <Hero />
-                    <Builds />
-                    <Process />
-                    <CallToAction />
-                </main>
-
-                <SiteFooter />
-            </div>
-        </>
-    );
-}
-
-function SiteHeader({ loggedIn }: Props) {
-    return (
-        <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
-            <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
-                <Link href="/" className="flex items-center gap-2 font-semibold">
-                    <KeyboardIcon className="size-5" aria-hidden="true" />
-                    Solder &amp; Switch
-                </Link>
-
-                <nav className="hidden items-center gap-5 text-sm text-muted-foreground sm:flex">
-                    <a href="#builds" className="transition-colors hover:text-foreground">
-                        Builds
-                    </a>
-                    <a href="#process" className="transition-colors hover:text-foreground">
-                        How they're made
-                    </a>
-                </nav>
-
-                <div className="ml-auto">
-                    {loggedIn ? (
-                        <Link href="/dashboard" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                            Dashboard
-                        </Link>
-                    ) : (
-                        <Link href="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                            Log in
-                        </Link>
-                    )}
-                </div>
-            </div>
-        </header>
+        <SiteLayout title="Handmade keyboards">
+            <Hero />
+            <Builds />
+            <Process />
+            <CallToAction />
+        </SiteLayout>
     );
 }
 
@@ -121,10 +73,10 @@ function Hero() {
                 </p>
 
                 <div className="flex flex-wrap gap-3">
-                    <a href="#builds" className={buttonVariants({ size: 'lg' })}>
-                        See the builds
+                    <Link href="/products" className={buttonVariants({ size: 'lg' })}>
+                        Shop keyboards
                         <ArrowRightIcon data-icon="inline-end" />
-                    </a>
+                    </Link>
                     <a href="#process" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
                         How they're made
                     </a>
@@ -222,32 +174,16 @@ function CallToAction() {
         <section className="mx-auto max-w-6xl px-6 pb-20">
             <div className="flex flex-col items-start gap-6 rounded-3xl bg-primary px-8 py-12 text-primary-foreground sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-col gap-2">
-                    <h2 className="text-2xl font-semibold tracking-tight">The shop opens soon</h2>
+                    <h2 className="text-2xl font-semibold tracking-tight">Find your next keyboard</h2>
                     <p className="text-primary-foreground/80">
-                        The first boards are being built now. Check back for the launch.
+                        Every board is built, tested and shipped by hand, in small batches.
                     </p>
                 </div>
-                <a href="#builds" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-                    See the builds
-                </a>
+                <Link href="/products" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+                    Browse the shop
+                </Link>
             </div>
         </section>
-    );
-}
-
-function SiteFooter() {
-    return (
-        <footer className="border-t">
-            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center">
-                <span className="flex items-center gap-2 font-medium text-foreground">
-                    <KeyboardIcon className="size-4" aria-hidden="true" />
-                    Solder &amp; Switch
-                </span>
-                <Separator orientation="vertical" className="hidden h-4 sm:block" />
-                <span>Handmade keyboards</span>
-                <span className="sm:ml-auto">© {new Date().getFullYear()} Solder &amp; Switch</span>
-            </div>
-        </footer>
     );
 }
 

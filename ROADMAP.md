@@ -112,13 +112,14 @@ Tips:
 
 **Steps**
 - [ ] **Database**
-  - [ ] Migration: `products` (name, slug, description, price in cents, stock, published, timestamps)
-  - [ ] `Product` model and factory in `src/models/product.rs`
-  - [ ] Seeder with a few sample keyboards
-- [ ] **Public pages**
-  - [ ] `/products` lists published products (name, price, photo)
-  - [ ] `/products/{slug}` shows one product; unknown slug gives 404
-  - [ ] Format cents as money (`12999` → `$129.99`)
+  - [ ] Migration: `products` (name, slug, description, price in cents, stock, published, timestamps) (written; run `laravel migrate`, then tick)
+  - [x] `Product` model and factory in `src/models/product.rs` (route key is `slug`; factory states `published()`, `out_of_stock()`)
+  - [ ] Seeder with a few sample keyboards: `database/seeders/products.rs` (written; run `laravel db:seed products`, then tick)
+- [x] **Public pages**
+  - [x] `/products` lists published products (name, price, photo placeholder)
+  - [x] `/products/{slug}` shows one product; unknown or unpublished slug gives 404
+  - [x] Format cents as money (`12999` → `$129.99`): `formatPrice` in `resources/js/lib/money.ts`
+  - [x] Shared `SiteLayout` (header + footer) and a Shop link in the header
 - [ ] **Admin pages**
   - [ ] `/admin/products`: list every product, including unpublished ones
   - [ ] Add a product (form + validation)
@@ -131,7 +132,7 @@ Tips:
   - [ ] Upload a photo on the admin form
   - [ ] Show it on the product pages
 - [ ] **Tests**
-  - [ ] Guests see only published products
+  - [ ] Guests see only published products (written in `tests/products.rs`; run `cargo test --test products`, then tick)
   - [ ] Only admins can add, edit or delete
   - [ ] Invalid input shows errors
 

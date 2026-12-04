@@ -1,7 +1,11 @@
+mod products;
+
 use laravel::db::seeder;
 use laravel::model::create;
 
 use crate::models::User;
+
+pub use products::products;
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -13,6 +17,8 @@ pub async fn database() -> laravel::Result<()> {
         is_admin: true,
     })
     .await?;
+
+    products().await?;
 
     Ok(())
 }
