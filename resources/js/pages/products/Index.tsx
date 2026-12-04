@@ -31,7 +31,7 @@ export default function ProductsIndex({ products }: Props) {
                                 <Link href={`/products/${product.slug}`} className="group block h-full">
                                     <Card className="h-full transition-shadow group-hover:shadow-md">
                                         <CardContent>
-                                            <ProductImage name={product.name} />
+                                            <ProductImage name={product.name} src={product.photo_url} />
                                         </CardContent>
                                         <CardHeader>
                                             <CardTitle className="group-hover:underline">{product.name}</CardTitle>

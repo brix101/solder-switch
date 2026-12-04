@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { PackageIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 
+import { ProductImage } from '@/components/product-image';
 import { StockBadge } from '@/components/stock-badge';
 import {
     AlertDialog,
@@ -57,9 +58,16 @@ export default function AdminProducts({ products }: { products: Product[] }) {
                             {products.map((product) => (
                                 <TableRow key={product.id}>
                                     <TableCell>
-                                        <div className="flex flex-col">
-                                            <span className="font-medium">{product.name}</span>
-                                            <span className="text-xs text-muted-foreground">/{product.slug}</span>
+                                        <div className="flex items-center gap-3">
+                                            <ProductImage
+                                                name={product.name}
+                                                src={product.photo_url}
+                                                className="w-14 shrink-0 rounded-md"
+                                            />
+                                            <div className="flex flex-col">
+                                                <span className="font-medium">{product.name}</span>
+                                                <span className="text-xs text-muted-foreground">/{product.slug}</span>
+                                            </div>
                                         </div>
                                     </TableCell>
                                     <TableCell>

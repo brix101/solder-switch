@@ -25,7 +25,7 @@ export default function ProductShow({ product }: Props) {
                 </Link>
 
                 <div className="mt-8 grid gap-10 md:grid-cols-2">
-                    <ProductImage name={product.name} />
+                    <ProductImage name={product.name} src={product.photo_url} />
 
                     <div className="flex flex-col items-start gap-5">
                         <StockBadge stock={product.stock} />

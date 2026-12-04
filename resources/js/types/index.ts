@@ -17,6 +17,10 @@ export interface Product {
     price: number;
     stock: number;
     published: boolean;
+    /** Where the photo is stored on the photos disk, such as `products/3f9c.jpg`. */
+    photo_path: string | null;
+    /** The photo's public URL, from Rust, so it's right for local storage and S3/R2 alike. */
+    photo_url: string | null;
     created_at: string;
     updated_at: string;
 }

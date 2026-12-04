@@ -1,10 +1,11 @@
 import { Form, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { ProductImage } from '@/components/product-image';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -30,6 +31,18 @@ export function ProductForm({ product }: ProductFormProps) {
     const [slug, setSlug] = useState(product?.slug ?? '');
     // A new product's slug follows its name until someone edits the slug by hand.
     const [slugEdited, setSlugEdited] = useState(product !== undefined);
+    const [removePhoto, setRemovePhoto] = useState(false);
+    const [preview, setPreview] = useState<string | null>(null);
+
+    // Free the preview's memory when it changes or the form closes.
+    useEffect(
+        () => () => {
+            if (preview) URL.revokeObjectURL(preview);
+        },
+        [preview],
+    );
+
+    const shownPhoto = preview ?? (removePhoto ? null : (product?.photo_url ?? null));
 
     return (
         <Card className="max-w-2xl">
@@ -129,6 +142,48 @@ export function ProductForm({ product }: ProductFormProps) {
                                     <FieldError errors={[{ message: errors.stock }]} />
                                 </Field>
                             </div>
+
+                            <Field data-invalid={errors.photo ? true : undefined}>
+                                <FieldLabel htmlFor="photo">Photo</FieldLabel>
+                                <div className="flex items-start gap-4">
+                                    <ProductImage
+                                        name={name || 'New product'}
+                                        src={shownPhoto}
+                                        className="w-32 shrink-0 rounded-lg"
+                                    />
+                                    <div className="flex min-w-0 flex-1 flex-col gap-3">
+                                        <Input
+                                            id="photo"
+                                            name="photo"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp,image/gif"
+                                            onChange={(event) => {
+                                                const file = event.target.files?.[0];
+                                                setPreview(file ? URL.createObjectURL(file) : null);
+                                            }}
+                                            aria-invalid={errors.photo ? true : undefined}
+                                        />
+                                        {product?.photo_url && !preview && (
+                                            <Field orientation="horizontal">
+                                                <Checkbox
+                                                    id="remove_photo"
+                                                    name="remove_photo"
+                                                    checked={removePhoto}
+                                                    onCheckedChange={(checked) => setRemovePhoto(checked)}
+                                                />
+                                                <FieldLabel htmlFor="remove_photo" className="font-normal">
+                                                    Remove the current photo
+                                                </FieldLabel>
+                                            </Field>
+                                        )}
+                                    </div>
+                                </div>
+                                {errors.photo ? (
+                                    <FieldError errors={[{ message: errors.photo }]} />
+                                ) : (
+                                    <FieldDescription>JPEG, PNG, WebP or GIF, up to 4 MB.</FieldDescription>
+                                )}
+                            </Field>
 
                             <Field orientation="horizontal">
                                 <Checkbox

@@ -112,9 +112,9 @@ Tips:
 
 **Steps**
 - [ ] **Database**
-  - [ ] Migration: `products` (name, slug, description, price in cents, stock, published, timestamps) (written; run `laravel migrate`, then tick)
+  - [x] Migration: `products` (name, slug, description, price in cents, stock, published, timestamps) (written; run `laravel migrate`, then tick)
   - [x] `Product` model and factory in `src/models/product.rs` (route key is `slug`; factory states `published()`, `out_of_stock()`)
-  - [ ] Seeder with a few sample keyboards: `database/seeders/products.rs` (written; run `laravel db:seed products`, then tick)
+  - [x] Seeder with a few sample keyboards: `database/seeders/products.rs` (written; run `laravel db:seed products`, then tick)
 - [x] **Public pages**
   - [x] `/products` lists published products (name, price, photo placeholder)
   - [x] `/products/{slug}` shows one product; unknown or unpublished slug gives 404
@@ -131,9 +131,12 @@ Tips:
 - [x] **Validation**
   - [x] Name required, price above 0, stock 0 or more
   - [x] Slug unique, made from the name (filled in as you type; editable)
-- [ ] **Photos**
-  - [ ] Upload a photo on the admin form
-  - [ ] Show it on the product pages
+- [x] **Photos**
+  - [x] Migration: `photo_path` column
+  - [x] Upload a photo on the admin form (preview, replace, remove; JPEG/PNG/WebP/GIF up to 4 MB)
+  - [x] Show it on the product pages and as a thumbnail in the admin table
+  - [x] Storage disk set by `PRODUCT_PHOTOS_DISK` (`public` in development; S3 or Cloudflare R2 later)
+  - [x] Tests in `tests/product_photos.rs`
 - [ ] **Tests**
   - [ ] Guests see only published products (written in `tests/products.rs`; run `cargo test --test products`, then tick)
   - [ ] Only admins can add, edit or delete (written in `tests/admin_products.rs`; run `cargo test --test admin_products`, then tick)
@@ -269,6 +272,9 @@ Tips:
   - [ ] Daily scheduled task that emails you
 - [ ] **Search**
   - [ ] Search products by name and description
+- [ ] **Photo sizes**
+  - [ ] Thumbnails and resized copies (resize on upload in a queued job with the `image` crate, or use Cloudflare Image Transformations on R2)
+  - [ ] Several photos per product
 
 **Try it yourself**
 - Model discounts two ways: an `enum Discount { Percent(u8), Fixed(u32) }` and a `trait Discount`. Which reads better here, and why?
@@ -296,6 +302,10 @@ Tips:
   - [ ] `APP_ENV=production`, `APP_DEBUG=false`
   - [ ] A new `APP_KEY`, the real `APP_URL`
   - [ ] Trust the host's proxy (for `https` links and real visitor IPs)
+- [ ] **Photo storage**
+  - [ ] Add the `s3` feature to `laravel-rust` in `Cargo.toml`
+  - [ ] Create the bucket (S3 or Cloudflare R2) with public read for product photos
+  - [ ] Set `PRODUCT_PHOTOS_DISK=s3` and the `AWS_*` variables (`AWS_ENDPOINT` and `AWS_URL` for R2)
 - [ ] **Domain**
   - [ ] Check the name is free, buy the domain, point it at the host
 - [ ] **Payments**

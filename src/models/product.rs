@@ -1,5 +1,10 @@
+use laravel::http::UploadedFile;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::storage;
 use laravel::time::Timestamp;
+use serde::Serialize;
+
+use crate::config::services::ProductPhotos;
 
 #[model(route_key = "slug")]
 pub struct Product {
@@ -13,8 +18,55 @@ pub struct Product {
     pub stock: i32,
     #[default]
     pub published: bool,
+    pub photo_path: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl Product {
+    /// Saves an uploaded photo under a random name and returns its path.
+    pub async fn store_photo(photo: &UploadedFile) -> laravel::Result<String> {
+        photo.store("products").disk(photos_disk()).await
+    }
+
+    pub async fn delete_photo(path: &str) -> laravel::Result<()> {
+        storage::disk(&photos_disk())?.delete(path).await?;
+        Ok(())
+    }
+
+    pub async fn photo_url(&self) -> laravel::Result<Option<String>> {
+        match &self.photo_path {
+            Some(path) => Ok(Some(storage::disk(&photos_disk())?.url(path).await?)),
+            None => Ok(None),
+        }
+    }
+}
+
+fn photos_disk() -> String {
+    laravel::config().section::<ProductPhotos>().disk.clone()
+}
+
+/// A product as pages see it: every column, plus the photo's URL on whichever disk stores photos.
+#[derive(Serialize)]
+pub struct ProductView {
+    #[serde(flatten)]
+    pub product: Product,
+    pub photo_url: Option<String>,
+}
+
+impl ProductView {
+    pub async fn new(product: Product) -> laravel::Result<Self> {
+        let photo_url = product.photo_url().await?;
+        Ok(Self { product, photo_url })
+    }
+
+    pub async fn many(products: Vec<Product>) -> laravel::Result<Vec<Self>> {
+        let mut views = Vec::with_capacity(products.len());
+        for product in products {
+            views.push(Self::new(product).await?);
+        }
+        Ok(views)
+    }
 }
 
 #[factory(Product)]
