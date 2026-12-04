@@ -303,9 +303,14 @@ Tips:
 - [x] **Dark mode**
   - [x] Light / dark / system toggle in the shop header, the admin top bar and the login pages (`components/appearance-toggle.tsx`)
   - [x] Remembered in `localStorage`; a script in `resources/views/app.html` applies it before the first paint (no white flash)
-- [ ] **Discount codes**
-  - [ ] Codes table (percent or fixed, expiry)
-  - [ ] Apply at the cart
+- [x] **Discount codes**
+  - [x] Codes table (percent or fixed, expiry): `discount_codes` (code, kind, value, last day), and each order keeps a copy of its code and discount
+  - [x] Apply at the cart: enter a code (any case), see it in the summary, remove it; expired or deleted codes drop out
+  - [x] Stripe charges the same total: a one-off coupon for exactly the order's discount; a discount never brings a total under Stripe's 50-cent minimum
+  - [x] Discount on the order pages, the success page and the confirmation email
+  - [x] Admin → Discount codes: list (with how many paid orders used each), add, delete
+  - [x] Tests (`tests/discount_codes.rs`)
+  - [ ] Later: usage limits (once per customer, a total cap) and a minimum order amount
 - [ ] **Reviews**
   - [ ] Only customers who bought the product can review it
 - [ ] **Low-stock alert**

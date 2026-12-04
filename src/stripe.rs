@@ -72,6 +72,11 @@ pub async fn create_checkout_session(
         ]);
     }
 
+    if order.discount > 0 {
+        let coupon = create_coupon(order).await?;
+        form.push(("discounts[0][coupon]".to_owned(), coupon.id));
+    }
+
     let session = client::post(format!("{API}/checkout/sessions"))
         .basic_auth(&config().secret, "")
         // Retrying the same order can't create a second session.
@@ -82,6 +87,33 @@ pub async fn create_checkout_session(
         .json()?;
 
     Ok(session)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Coupon {
+    pub id: String,
+}
+
+/// A one-off coupon for exactly the order's discount, so Stripe charges the same total as the
+/// order. The shop's own `discount_codes` decide what a code is worth; Stripe only applies it.
+async fn create_coupon(order: &Order) -> laravel::Result<Coupon> {
+    let code = order.discount_code.clone().unwrap_or_default();
+    let coupon = client::post(format!("{API}/coupons"))
+        .basic_auth(&config().secret, "")
+        .header("idempotency-key", format!("order-{}-coupon", order.id))
+        .form(vec![
+            ("amount_off".to_owned(), order.discount.to_string()),
+            ("currency".to_owned(), "usd".to_owned()),
+            ("duration".to_owned(), "once".to_owned()),
+            ("max_redemptions".to_owned(), "1".to_owned()),
+            // Shown on Stripe's payment page next to the discount.
+            ("name".to_owned(), code),
+        ])
+        .ensure_successful()
+        .await?
+        .json()?;
+
+    Ok(coupon)
 }
 
 /// The webhook events the shop acts on. Everything else is `Other` and ignored.

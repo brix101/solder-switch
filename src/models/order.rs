@@ -90,8 +90,12 @@ pub struct Order {
     #[default]
     pub status: OrderStatus,
     pub email: Option<String>,
-    /// Whole cents.
+    /// Whole cents, after the discount.
     pub total: i64,
+    pub discount_code: Option<String>,
+    /// Whole cents taken off by `discount_code`.
+    #[default]
+    pub discount: i64,
     pub stripe_session_id: Option<String>,
     pub paid_at: Option<Timestamp>,
     pub tracking_number: Option<String>,
@@ -152,11 +156,20 @@ impl Order {
                 }
             }
 
-            let total = wanted
+            let subtotal = wanted
                 .iter()
                 .map(|(product, quantity)| i64::from(product.price) * i64::from(*quantity))
                 .sum::<i64>();
-            let order = create!(Order { user_id, total }).await?;
+            // Worked out again from the locked prices, in case one changed since the cart loaded.
+            let applied = cart.discount.as_ref().map(|applied| &applied.discount_code);
+            let discount = applied.map_or(0, |code| code.amount_off(subtotal));
+            let order = create!(Order {
+                user_id,
+                total: subtotal - discount,
+                discount_code: applied.map(|code| code.code.clone()),
+                discount,
+            })
+            .await?;
 
             let mut items = Vec::with_capacity(wanted.len());
             for (product, quantity) in wanted {

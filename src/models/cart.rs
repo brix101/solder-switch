@@ -3,10 +3,12 @@ use std::collections::HashMap;
 use laravel::prelude::Session;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Product, ProductView};
+use crate::models::{DiscountCode, Product, ProductView};
 
 /// Where the cart lives in the session.
 const SESSION_KEY: &str = "cart";
+/// The discount code applied to the cart, as stored (uppercase).
+const DISCOUNT_KEY: &str = "discount_code";
 
 /// A shopping cart: product id → quantity. Kept in the session, so it's serialized to JSON
 /// (`{"3": 2}`) and back on every request.
@@ -29,8 +31,18 @@ impl Cart {
         }
     }
 
+    /// Empties the cart and drops its discount code, after a checkout.
     pub fn clear(session: &Session) {
         session.forget(SESSION_KEY);
+        session.forget(DISCOUNT_KEY);
+    }
+
+    pub fn apply_discount(session: &Session, code: &DiscountCode) {
+        session.put(DISCOUNT_KEY, &code.code);
+    }
+
+    pub fn remove_discount(session: &Session) {
+        session.forget(DISCOUNT_KEY);
     }
 
     pub fn is_empty(&self) -> bool {
@@ -107,12 +119,27 @@ pub struct CartLine {
     pub line_total: i64,
 }
 
+/// A discount code on the cart, and what it takes off right now.
+#[derive(Serialize)]
+pub struct AppliedDiscount {
+    pub code: String,
+    /// Such as "10% off".
+    pub label: String,
+    /// Cents taken off the subtotal.
+    pub amount: i64,
+    #[serde(skip)]
+    pub discount_code: DiscountCode,
+}
+
 /// The whole cart as pages see it: shared with every page as the `cart` prop.
 #[derive(Serialize, Default)]
 pub struct CartSummary {
     pub lines: Vec<CartLine>,
     pub count: u32,
     /// The sum of every line total, in cents.
+    pub subtotal: i64,
+    pub discount: Option<AppliedDiscount>,
+    /// What the customer pays: the subtotal less the discount, in cents.
     pub total: i64,
 }
 
@@ -153,14 +180,36 @@ impl CartSummary {
             });
         }
 
-        let total = lines.iter().map(|line| line.line_total).sum();
+        let subtotal = lines.iter().map(|line| line.line_total).sum();
+        let discount = applied_discount(session, subtotal).await?;
+        let total = subtotal - discount.as_ref().map_or(0, |discount| discount.amount);
 
         Ok(Self {
             count: cart.count(),
             lines,
+            subtotal,
+            discount,
             total,
         })
     }
+}
+
+/// The cart's discount code, if it still works. One that expired or was deleted is dropped.
+async fn applied_discount(session: &Session, subtotal: i64) -> laravel::Result<Option<AppliedDiscount>> {
+    let Some(code) = session.get::<String>(DISCOUNT_KEY) else {
+        return Ok(None);
+    };
+    let Some(discount_code) = DiscountCode::find_usable(&code).await? else {
+        Cart::remove_discount(session);
+        return Ok(None);
+    };
+
+    Ok(Some(AppliedDiscount {
+        code: discount_code.code.clone(),
+        label: discount_code.label(),
+        amount: discount_code.amount_off(subtotal),
+        discount_code,
+    }))
 }
 
 #[cfg(test)]

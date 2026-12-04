@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
+import { DiscountCodeForm } from '@/components/cart/discount-code-form';
 import type { FlashData, SharedProps } from '@/types';
 
 export default function CartShow() {
@@ -53,6 +54,11 @@ export default function CartShow() {
                                     <span>Items</span>
                                     <span>{cart.count}</span>
                                 </div>
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>Subtotal</span>
+                                    <span className="tabular-nums">{formatPrice(cart.subtotal)}</span>
+                                </div>
+                                <DiscountCodeForm cart={cart} />
                                 <div className="flex justify-between text-muted-foreground">
                                     <span>Shipping</span>
                                     <span>At checkout</span>

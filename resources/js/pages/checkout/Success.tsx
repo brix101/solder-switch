@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
+import { OrderDiscount } from '@/components/orders/order-discount';
 import type { Order, OrderItem } from '@/types';
 
 interface Props {
@@ -62,6 +63,7 @@ export default function CheckoutSuccess({ order, items }: Props) {
                             ))}
                         </ul>
                         <Separator className="my-4" />
+                        <OrderDiscount order={order} />
                         <div className="flex justify-between font-medium">
                             <span>Total</span>
                             <span>{formatPrice(order.total)}</span>

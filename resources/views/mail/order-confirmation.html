@@ -17,6 +17,9 @@
                 {% for line in lines %}
                     <tr><td>{{ line.name }}</td><td align="center">{{ line.quantity }}</td><td align="right">{{ line.total }}</td></tr>
                 {% endfor %}
+                {% if discount %}
+                    <tr><td>Discount</td><td></td><td align="right">{{ discount }}</td></tr>
+                {% endif %}
                 <tr><td><strong>Total</strong></td><td></td><td align="right"><strong>{{ total }}</strong></td></tr>
             </tbody>
         </table>

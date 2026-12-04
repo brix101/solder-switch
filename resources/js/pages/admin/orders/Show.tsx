@@ -21,6 +21,7 @@ import { Separator } from '@/components/ui/separator';
 import { AdminLayout } from '@/layouts/admin-layout';
 import { formatDate } from '@/lib/dates';
 import { formatPrice } from '@/lib/money';
+import { OrderDiscount } from '@/components/orders/order-discount';
 import type { Order, OrderItem, OrderStatus } from '@/types';
 
 interface Props {
@@ -58,6 +59,7 @@ export default function AdminOrderShow({ order, items, customer }: Props) {
                             </div>
                         ))}
                         <Separator />
+                        <OrderDiscount order={order} />
                         <div className="flex justify-between font-medium">
                             <span>Total</span>
                             <span className="tabular-nums">{formatPrice(order.total)}</span>

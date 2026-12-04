@@ -5,11 +5,12 @@ import {
     KeyboardIcon,
     LayoutDashboardIcon,
     LogOutIcon,
-    type LucideIcon,
     PackageIcon,
     ReceiptIcon,
     StoreIcon,
+    TicketPercentIcon,
     UsersIcon,
+    type LucideIcon,
 } from 'lucide-react';
 import { Fragment } from 'react';
 
@@ -63,6 +64,7 @@ const navigation: { label: string; items: NavItem[] }[] = [
         items: [
             { title: 'Products', href: '/admin/products', icon: PackageIcon },
             { title: 'Orders', href: '/admin/orders', icon: ReceiptIcon },
+            { title: 'Discount codes', href: '/admin/discount-codes', icon: TicketPercentIcon },
             { title: 'Customers', href: '/admin/customers', icon: UsersIcon, comingSoon: true },
         ],
     },

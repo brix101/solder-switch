@@ -46,8 +46,20 @@ export interface CartLine {
 export interface CartSummary {
     lines: CartLine[];
     count: number;
-    /** In cents. */
+    /** In cents, before the discount. */
+    subtotal: number;
+    discount: AppliedDiscount | null;
+    /** In cents: what the customer pays. */
     total: number;
+}
+
+/** Matches `AppliedDiscount` in `src/models/cart.rs`. */
+export interface AppliedDiscount {
+    code: string;
+    /** Such as "10% off". */
+    label: string;
+    /** Cents taken off the subtotal. */
+    amount: number;
 }
 
 /** Matches `OrderStatus` in `src/models/order.rs`. */
@@ -58,8 +70,11 @@ export interface Order {
     id: number;
     status: OrderStatus;
     email: string | null;
-    /** In cents. */
+    /** In cents, after the discount. */
     total: number;
+    discount_code: string | null;
+    /** Cents taken off by `discount_code`. */
+    discount: number;
     paid_at: string | null;
     tracking_number: string | null;
     shipped_at: string | null;

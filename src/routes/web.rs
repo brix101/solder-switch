@@ -3,8 +3,8 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, cart, cart_items, checkout, connected_accounts, dashboard, email_verification, home, orders, password,
-    password_resets, products, profile, registration, session, social, stripe_webhooks,
+    admin, cart, cart_discount, cart_items, checkout, connected_accounts, dashboard, email_verification, home, orders,
+    password, password_resets, products, profile, registration, session, social, stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
@@ -17,6 +17,8 @@ pub fn routes(route: &mut Router) {
     route.post("/cart/items/{product}", cart_items::store);
     route.put("/cart/items/{product}", cart_items::update);
     route.delete("/cart/items/{product}", cart_items::destroy);
+    route.post("/cart/discount", cart_discount::store);
+    route.delete("/cart/discount", cart_discount::destroy);
     route.post("/checkout", checkout::store);
     route.get("/checkout/success", checkout::show);
 
@@ -69,6 +71,9 @@ pub fn routes(route: &mut Router) {
             route.get("/products/{product}/edit", admin::products::edit);
             route.put("/products/{product}", admin::products::update);
             route.delete("/products/{product}", admin::products::destroy);
+            route.get("/discount-codes", admin::discount_codes::index);
+            route.post("/discount-codes", admin::discount_codes::store);
+            route.delete("/discount-codes/{discount_code}", admin::discount_codes::destroy);
             route.get("/orders", admin::orders::index);
             route.get("/orders/{order}", admin::orders::show);
             route.put("/orders/{order}", admin::orders::update);

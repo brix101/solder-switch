@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod cart;
+pub mod cart_discount;
 pub mod cart_items;
 pub mod checkout;
 pub mod connected_accounts;

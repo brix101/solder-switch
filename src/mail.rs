@@ -18,6 +18,8 @@ pub struct MailLine {
 pub struct OrderConfirmation {
     pub order_id: i64,
     pub lines: Vec<MailLine>,
+    /// Such as "SPRING-10: −$18.90". `None` when the order had no code.
+    pub discount: Option<String>,
     pub total: String,
     /// The order's page. Only orders placed while logged in have one the customer can open.
     pub url: Option<String>,
@@ -38,6 +40,13 @@ impl OrderConfirmation {
         Self {
             order_id: order.id,
             lines,
+            discount: (order.discount > 0).then(|| {
+                format!(
+                    "{}: −{}",
+                    order.discount_code.as_deref().unwrap_or("Discount"),
+                    money(order.discount)
+                )
+            }),
             total: money(order.total),
             url: order_url(order),
             shop_url: url::to("/products"),
