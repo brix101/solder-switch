@@ -278,9 +278,16 @@ Tips:
   - [ ] Link guest orders to an account by email, but only once the email is verified (otherwise anyone could sign up with someone else's email and see their orders)
   - [ ] Password reset
   - [ ] Sign in with Google (`docs/social-login.md`): replace the disabled button; link to an existing account only when Google says the email is verified
-- [ ] **Customer dashboard**
-  - [ ] A real account page in the shop's layout: recent orders, order status at a glance, account details
-  - [ ] Edit name and email, change password
+- [ ] **Linked accounts** (several sign-in methods on one account, like Better Auth's account linking)
+  - [ ] `social_accounts` table (user, provider, provider id; unique per provider id, one of each provider per user) instead of the docs' single `provider` column on `users`
+  - [ ] Settings → "Connected accounts": connect Google (and later GitHub or others) while logged in, and disconnect them
+  - [ ] Never remove the last way in: can't disconnect the only provider when the account has no password
+  - [ ] Password becomes optional for accounts that signed up with a provider; "Set a password" for them
+- [x] **Customer dashboard**
+  - [x] A real account page in the shop's layout: recent orders, order status at a glance, account details (`/dashboard`, tabs in `layouts/account-layout.tsx`)
+  - [x] Account menu in the header (Overview, Orders, Settings, Admin for admins, Log out)
+  - [x] Edit name and email at `/account` (a changed email is no longer verified), change password (needs the current one; signs out other devices)
+  - [x] Tests (`tests/account.rs`)
 - [x] **Dark mode**
   - [x] Light / dark / system toggle in the shop header, the admin top bar and the login pages (`components/appearance-toggle.tsx`)
   - [x] Remembered in `localStorage`; a script in `resources/views/app.html` applies it before the first paint (no white flash)
@@ -295,7 +302,10 @@ Tips:
   - [ ] Search products by name and description
 - [ ] **Photo sizes**
   - [ ] Thumbnails and resized copies (resize on upload in a queued job with the `image` crate, or use Cloudflare Image Transformations on R2)
-  - [ ] Several photos per product
+  - [ ] Several photos per product: one **main image** (used on the shop list, cart and thumbnails) plus **other images** shown as a gallery on the product page
+    - [ ] `product_photos` table (product, path, position); the main image is the first, or one marked as main
+    - [ ] Admin: upload several at once, reorder, pick the main image, delete one
+    - [ ] Move the current `photo_path` into the new table (a migration that copies it), then drop the old column
 
 **Try it yourself**
 - Model discounts two ways: an `enum Discount { Percent(u8), Fixed(u32) }` and a `trait Discount`. Which reads better here, and why?

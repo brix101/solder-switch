@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { KeyboardIcon } from 'lucide-react';
 
+import { AccountMenu } from '@/components/account-menu';
 import { AppearanceToggle } from '@/components/appearance-toggle';
 import { CartSheet } from '@/components/cart/cart-sheet';
 import { buttonVariants } from '@/components/ui/button';
@@ -51,9 +52,7 @@ function SiteHeader() {
                     <AppearanceToggle />
                     <CartSheet />
                     {loggedIn ? (
-                        <Link href="/dashboard" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                            Dashboard
-                        </Link>
+                        <AccountMenu />
                     ) : (
                         <Link href="/login" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                             Log in
