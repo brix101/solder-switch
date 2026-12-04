@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, cart, cart_items, checkout, connected_accounts, dashboard, home, orders, password, products, profile,
-    registration, session, social, stripe_webhooks,
+    admin, cart, cart_items, checkout, connected_accounts, dashboard, home, orders, password, password_resets,
+    products, profile, registration, session, social, stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
@@ -34,6 +34,10 @@ pub fn routes(route: &mut Router) {
         route.post("/login", session::store);
         route.get("/sign-up", registration::create);
         route.post("/sign-up", registration::store);
+        route.get("/forgot-password", password_resets::create);
+        route.post("/forgot-password", password_resets::store);
+        route.get("/reset-password/{token}", password_resets::edit);
+        route.post("/reset-password", password_resets::update);
     });
 
     route.middleware(Authenticate).group(|route| {

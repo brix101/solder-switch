@@ -7,6 +7,7 @@ pub mod dashboard;
 pub mod home;
 pub mod orders;
 pub mod password;
+pub mod password_resets;
 pub mod products;
 pub mod profile;
 pub mod registration;

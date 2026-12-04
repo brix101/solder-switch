@@ -276,7 +276,12 @@ Tips:
 - [ ] **Customer accounts**
   - [x] Sign up (`/sign-up`, tests in `tests/registration.rs`)
   - [ ] Link guest orders to an account by email, but only once the email is verified (otherwise anyone could sign up with someone else's email and see their orders)
-  - [ ] Password reset
+  - [x] Forgot password (`docs/passwords.md`; the login page already links to `/forgot-password`)
+    - [x] `/forgot-password`: enter your email, get a reset link; the same message whether or not the account exists
+    - [x] `/reset-password/{token}`: choose a new password; an expired or used link sends you back to ask for a new one
+    - [x] The reset email goes out through the queue (`MAIL_MAILER=log` for now); links last 60 minutes and work once
+    - [x] Works for Google-only accounts too, as another way to set a first password
+    - [x] Tests (`tests/password_reset.rs`)
   - [x] Sign in with Google (`docs/social-login.md`): replace the disabled button; link to an existing account only when Google says the email is verified
 - [x] **Linked accounts** (several sign-in methods on one account, like Better Auth's account linking)
   - [x] `social_accounts` table (user, provider, provider id; unique per provider id, one of each provider per user) instead of the docs' single `provider` column on `users`
