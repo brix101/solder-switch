@@ -20,6 +20,10 @@ pub struct OrderConfirmation {
     pub lines: Vec<MailLine>,
     /// Such as "SPRING-10: −$18.90". `None` when the order had no code.
     pub discount: Option<String>,
+    /// Such as "$15.00", or "Free".
+    pub shipping: String,
+    /// Where it's going, one line each. Empty if Stripe sent no address.
+    pub address: Vec<String>,
     pub total: String,
     /// The order's page. Only orders placed while logged in have one the customer can open.
     pub url: Option<String>,
@@ -47,6 +51,16 @@ impl OrderConfirmation {
                     money(order.discount)
                 )
             }),
+            shipping: if order.shipping_fee > 0 {
+                money(order.shipping_fee)
+            } else {
+                "Free".to_owned()
+            },
+            address: order
+                .shipping_address
+                .as_ref()
+                .map(|address| address.lines())
+                .unwrap_or_default(),
             total: money(order.total),
             url: order_url(order),
             shop_url: url::to("/products"),

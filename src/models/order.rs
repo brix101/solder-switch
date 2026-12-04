@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{CartSummary, Product, User};
+use crate::models::{CartSummary, Product, User, shipping_rate};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -100,6 +100,11 @@ pub struct Order {
     /// Whole cents taken off by `discount_code`.
     #[default]
     pub discount: i64,
+    /// Whole cents charged for shipping, included in `total`.
+    #[default]
+    pub shipping_fee: i64,
+    /// Where to send it: collected on Stripe's page and saved when the payment arrives.
+    pub shipping_address: Option<ShippingAddress>,
     pub stripe_session_id: Option<String>,
     pub paid_at: Option<Timestamp>,
     pub tracking_number: Option<String>,
@@ -167,11 +172,13 @@ impl Order {
             // Worked out again from the locked prices, in case one changed since the cart loaded.
             let applied = cart.discount.as_ref().map(|applied| &applied.discount_code);
             let discount = applied.map_or(0, |code| code.amount_off(subtotal));
+            let shipping_fee = shipping_rate();
             let order = create!(Order {
                 user_id,
-                total: subtotal - discount,
+                total: subtotal - discount + shipping_fee,
                 discount_code: applied.map(|code| code.code.clone()),
                 discount,
+                shipping_fee,
             })
             .await?;
 
@@ -216,7 +223,11 @@ impl Order {
 
     /// Marks the order for a Checkout session paid. Its stock was set aside at checkout.
     /// Returns `false` when it wasn't pending, so a repeated webhook changes nothing.
-    pub async fn mark_paid(stripe_session_id: &str, email: Option<String>) -> laravel::Result<bool> {
+    pub async fn mark_paid(
+        stripe_session_id: &str,
+        email: Option<String>,
+        shipping_address: Option<ShippingAddress>,
+    ) -> laravel::Result<bool> {
         // One conditional UPDATE: only the first webhook finds the order still pending.
         let updated = update!(Order::query()
             .filter(Order::stripe_session_id.eq(stripe_session_id))
@@ -225,6 +236,7 @@ impl Order {
             status: OrderStatus::Paid,
             paid_at: laravel::now(),
             email: email.map(|email| email.to_lowercase()),
+            shipping_address,
         })
         .await?;
 
@@ -408,6 +420,30 @@ mod tests {
 
         assert_eq!(sold_out.to_string(), "Split 42 just sold out.");
         assert_eq!(one_left.to_string(), "Only 1 of Split 42 left. Your cart was updated.");
+    }
+}
+
+/// A postal address, as Stripe collected it on the payment page.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json)]
+pub struct ShippingAddress {
+    pub name: String,
+    pub line1: String,
+    pub line2: Option<String>,
+    pub city: String,
+    pub state: String,
+    pub postal_code: String,
+    /// Two-letter code, such as `US`.
+    pub country: String,
+}
+
+impl ShippingAddress {
+    /// The address as lines for a label: name, street, "City, ST 12345", country.
+    pub fn lines(&self) -> Vec<String> {
+        let mut lines = vec![self.name.clone(), self.line1.clone()];
+        lines.extend(self.line2.clone().filter(|line| !line.is_empty()));
+        lines.push(format!("{}, {} {}", self.city, self.state, self.postal_code));
+        lines.push(self.country.clone());
+        lines
     }
 }
 

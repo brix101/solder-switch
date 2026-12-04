@@ -21,7 +21,8 @@ import { Separator } from '@/components/ui/separator';
 import { AdminLayout } from '@/layouts/admin-layout';
 import { formatDate } from '@/lib/dates';
 import { formatPrice } from '@/lib/money';
-import { OrderDiscount } from '@/components/orders/order-discount';
+import { OrderCharges } from '@/components/orders/order-charges';
+import { ShippingAddress } from '@/components/orders/shipping-address';
 import type { Order, OrderItem, OrderStatus } from '@/types';
 
 interface Props {
@@ -59,7 +60,7 @@ export default function AdminOrderShow({ order, items, customer }: Props) {
                             </div>
                         ))}
                         <Separator />
-                        <OrderDiscount order={order} />
+                        <OrderCharges order={order} />
                         <div className="flex justify-between font-medium">
                             <span>Total</span>
                             <span className="tabular-nums">{formatPrice(order.total)}</span>
@@ -68,6 +69,19 @@ export default function AdminOrderShow({ order, items, customer }: Props) {
                 </Card>
 
                 <div className="flex flex-col gap-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Ship to</CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-sm text-muted-foreground">
+                            {order.shipping_address ? (
+                                <ShippingAddress address={order.shipping_address} />
+                            ) : (
+                                <span>No address yet: Stripe sends it when the payment arrives.</span>
+                            )}
+                        </CardContent>
+                    </Card>
+
                     <Card>
                         <CardHeader>
                             <div className="flex items-center justify-between">

@@ -3,10 +3,13 @@ use laravel::http::UploadedFile;
 use laravel::model::{Faker, IntoCreate, create, factory, model, update};
 use laravel::search::Searchable;
 use laravel::storage;
+use laravel::task;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::config::services::ProductPhotos;
+use crate::images;
+use crate::jobs::ResizeProductPhoto;
 use crate::models::OrderStatus;
 
 #[model(route_key = "slug", searchable)]
@@ -34,18 +37,26 @@ pub struct Product {
 pub struct ProductPhoto {
     pub id: i64,
     pub product_id: i64,
+    /// The file as uploaded.
     pub path: String,
+    /// Resized copies (`images::SMALL` and `images::LARGE`), made by `ResizeProductPhoto` after
+    /// upload. `None` until then.
+    pub small_path: Option<String>,
+    pub large_path: Option<String>,
     #[default]
     pub position: i32,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 
-/// A photo as pages see it.
+/// A photo as pages see it. Both URLs are the original's until the resized copies exist.
 #[derive(Serialize)]
 pub struct PhotoView {
     pub id: i64,
+    /// The large copy: the product page and zoom.
     pub url: String,
+    /// The small copy: thumbnails and the admin.
+    pub thumb_url: String,
 }
 
 /// The most photos a product can have.
@@ -67,12 +78,13 @@ impl Product {
         let mut position = self.photos().await?.last().map_or(0, |last| last.position + 1);
         for file in files {
             let path = file.store("products").disk(photos_disk()).await?;
-            create!(ProductPhoto {
+            let photo = create!(ProductPhoto {
                 product_id: self.id,
                 path,
                 position,
             })
             .await?;
+            ResizeProductPhoto { photo }.dispatch().await?;
             position += 1;
         }
         Ok(())
@@ -140,21 +152,32 @@ impl Product {
     /// Deletes the product's photo files. Their rows go with the product.
     pub async fn delete_photo_files(&self) -> laravel::Result<()> {
         for photo in self.photos().await? {
-            storage::disk(&photos_disk())?.delete(&photo.path).await?;
+            photo.delete_files().await?;
         }
         Ok(())
     }
 }
 
 impl ProductPhoto {
-    pub async fn url(&self) -> laravel::Result<String> {
-        storage::disk(&photos_disk())?.url(&self.path).await
+    /// The small copy, or the original until it's made.
+    pub async fn small_url(&self) -> laravel::Result<String> {
+        storage::disk(&photos_disk())?
+            .url(self.small_path.as_deref().unwrap_or(&self.path))
+            .await
+    }
+
+    /// The large copy, or the original until it's made.
+    pub async fn large_url(&self) -> laravel::Result<String> {
+        storage::disk(&photos_disk())?
+            .url(self.large_path.as_deref().unwrap_or(&self.path))
+            .await
     }
 
     pub async fn view(&self) -> laravel::Result<PhotoView> {
         Ok(PhotoView {
             id: self.id,
-            url: self.url().await?,
+            url: self.large_url().await?,
+            thumb_url: self.small_url().await?,
         })
     }
 
@@ -166,13 +189,49 @@ impl ProductPhoto {
         Ok(views)
     }
 
-    /// Deletes the photo and its file.
-    pub async fn delete_with_file(self) -> laravel::Result<()> {
-        let path = self.path.clone();
-        self.delete().await?;
-        storage::disk(&photos_disk())?.delete(&path).await?;
+    /// Makes the small and large copies from the original, replacing any made before.
+    pub async fn make_sizes(mut self) -> laravel::Result<()> {
+        let disk = storage::disk(&photos_disk())?;
+        let original = disk.get(&self.path).await?;
+        // Decoding and resizing keep a CPU busy; run them off the async threads.
+        let sizes = task::spawn_blocking(move || images::photo_sizes(&original)).await??;
+
+        let small_path = sized_path(&self.path, "small");
+        let large_path = sized_path(&self.path, "large");
+        disk.put(&small_path, sizes.small).await?;
+        disk.put(&large_path, sizes.large).await?;
+
+        update!(self {
+            small_path: Some(small_path),
+            large_path: Some(large_path),
+        })
+        .await?;
         Ok(())
     }
+
+    /// Deletes the photo and its files.
+    pub async fn delete_with_file(self) -> laravel::Result<()> {
+        self.delete_files().await?;
+        self.delete().await?;
+        Ok(())
+    }
+
+    async fn delete_files(&self) -> laravel::Result<()> {
+        let disk = storage::disk(&photos_disk())?;
+        for path in [Some(&self.path), self.small_path.as_ref(), self.large_path.as_ref()]
+            .into_iter()
+            .flatten()
+        {
+            disk.delete(path).await?;
+        }
+        Ok(())
+    }
+}
+
+/// `products/abc.png` becomes `products/abc-small.jpg`.
+fn sized_path(original: &str, size: &str) -> String {
+    let stem = original.rsplit_once('.').map_or(original, |(stem, _)| stem);
+    format!("{stem}-{size}.jpg")
 }
 
 /// Published products, featured first, then newest first.
@@ -195,7 +254,8 @@ impl Searchable for Product {
     }
 }
 
-/// A product as pages see it: every column, plus its main photo's URL.
+/// A product as pages see it: every column, plus its main photo's URL (the small copy, for cards,
+/// the cart and the admin list).
 #[derive(Serialize)]
 pub struct ProductView {
     #[serde(flatten)]
@@ -221,7 +281,7 @@ impl ProductView {
         let mut views = Vec::with_capacity(products.len());
         for product in products {
             let photo_url = match photos.iter().find(|photo| photo.product_id == product.id) {
-                Some(photo) => Some(photo.url().await?),
+                Some(photo) => Some(photo.small_url().await?),
                 None => None,
             };
             views.push(Self { product, photo_url });

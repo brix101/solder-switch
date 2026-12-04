@@ -1,6 +1,8 @@
-use app::models::{Cart, Order, OrderItem, OrderStatus, Product, User};
+use app::mail::OrderConfirmation;
+use app::models::{Cart, Order, OrderItem, OrderStatus, Product, ShippingAddress, User};
 use app::stripe;
 use laravel::http::{Method, client};
+use laravel::mail;
 use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -85,7 +87,9 @@ async fn checkout_saves_a_pending_order_and_sends_the_customer_to_stripe(app: Ap
 
     let order = order_for("cs_test_123").await?;
     assert_eq!(order.status, OrderStatus::Pending);
-    assert_eq!(order.total, 37_800);
+    // Two at $189, plus the $15 flat shipping rate.
+    assert_eq!(order.total, 37_800 + 1_500);
+    assert_eq!(order.shipping_fee, 1_500);
     assert_eq!(order.user_id, Some(user.id));
 
     let items = order.items().await?;
@@ -106,6 +110,12 @@ async fn checkout_saves_a_pending_order_and_sends_the_customer_to_stripe(app: Ap
             && form["line_items[0][quantity]"] == "2"
             && form["line_items[0][price_data][unit_amount]"] == "18900"
             && form["line_items[0][price_data][product_data][name]"] == "Split 42"
+            // US addresses only, and the flat rate on top of the items.
+            && form["shipping_address_collection[allowed_countries][0]"] == "US"
+            && form["shipping_address_collection[allowed_countries][1]"].is_null()
+            && form["shipping_options[0][shipping_rate_data][type]"] == "fixed_amount"
+            && form["shipping_options[0][shipping_rate_data][fixed_amount][amount]"] == "1500"
+            && form["shipping_options[0][shipping_rate_data][fixed_amount][currency]"] == "usd"
     });
 
     Ok(())
@@ -290,4 +300,87 @@ async fn other_webhook_events_are_ignored(app: Application) {
     let payload = json!({ "type": "invoice.paid", "data": { "object": {} } }).to_string();
 
     send_signed(&app, &payload).await.assert_ok();
+}
+
+fn paid_with_address(session_id: &str, at: &str) -> String {
+    let address = json!({
+        "name": "Ada Lovelace",
+        "address": {
+            "line1": "12 Analytical Way",
+            "line2": "",
+            "city": "Portland",
+            "state": "OR",
+            "postal_code": "97201",
+            "country": "US",
+        },
+    });
+    let mut object = json!({
+        "id": session_id,
+        "payment_status": "paid",
+        "customer_details": { "email": "ada@example.com" },
+    });
+    // Newer API versions send `collected_information.shipping_details`; older ones `shipping_details`.
+    if at == "collected_information" {
+        object["collected_information"] = json!({ "shipping_details": address });
+    } else {
+        object["shipping_details"] = address;
+    }
+    json!({ "id": "evt_1", "type": "checkout.session.completed", "data": { "object": object } }).to_string()
+}
+
+#[laravel::test]
+async fn the_paid_webhook_saves_the_shipping_address(app: Application) -> laravel::Result<()> {
+    let product = create!(Product::factory().published() { stock: 3 }).await?;
+
+    for (session_id, at) in [
+        ("cs_test_new", "collected_information"),
+        ("cs_test_old", "shipping_details"),
+    ] {
+        pending_order(&product, session_id).await?;
+        send_signed(&app, &paid_with_address(session_id, at)).await.assert_ok();
+
+        let address = order_for(session_id)
+            .await?
+            .shipping_address
+            .expect("the address was saved");
+        assert_eq!(
+            address,
+            ShippingAddress {
+                name: "Ada Lovelace".into(),
+                line1: "12 Analytical Way".into(),
+                // An empty second line is no line.
+                line2: None,
+                city: "Portland".into(),
+                state: "OR".into(),
+                postal_code: "97201".into(),
+                country: "US".into(),
+            }
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_confirmation_email_shows_shipping_and_the_address(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    create!(Order::factory() { stripe_session_id: "cs_test_mail", shipping_fee: 1_500 }).await?;
+    send_signed(&app, &paid_with_address("cs_test_mail", "collected_information"))
+        .await
+        .assert_ok();
+    let order = order_for("cs_test_mail").await?;
+
+    let email = OrderConfirmation::new(&order, &order.items().await?);
+    assert_eq!(email.shipping, "$15.00");
+    assert_eq!(
+        email.address,
+        ["Ada Lovelace", "12 Analytical Way", "Portland, OR 97201", "US"]
+    );
+    mail.assert_queued_where::<OrderConfirmation>(|queued| {
+        queued.text().is_some_and(|text| {
+            text.contains("Shipping") && text.contains("$15.00") && text.contains("12 Analytical Way")
+        })
+    });
+
+    Ok(())
 }

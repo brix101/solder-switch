@@ -10,6 +10,7 @@ pub mod home;
 pub mod orders;
 pub mod password;
 pub mod password_resets;
+pub mod policies;
 pub mod product_reviews;
 pub mod products;
 pub mod profile;

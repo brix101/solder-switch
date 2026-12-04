@@ -9,7 +9,8 @@ import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
-import { OrderDiscount } from '@/components/orders/order-discount';
+import { OrderCharges } from '@/components/orders/order-charges';
+import { ShippingAddress } from '@/components/orders/shipping-address';
 import type { Order, OrderItem } from '@/types';
 
 interface Props {
@@ -63,11 +64,17 @@ export default function CheckoutSuccess({ order, items }: Props) {
                             ))}
                         </ul>
                         <Separator className="my-4" />
-                        <OrderDiscount order={order} />
+                        <OrderCharges order={order} />
                         <div className="flex justify-between font-medium">
                             <span>Total</span>
                             <span>{formatPrice(order.total)}</span>
                         </div>
+                        {order.shipping_address && (
+                            <div className="mt-4 flex flex-col gap-1 text-sm text-muted-foreground">
+                                <span className="font-medium text-foreground">Shipping to</span>
+                                <ShippingAddress address={order.shipping_address} />
+                            </div>
+                        )}
                     </CardContent>
 
                     <CardFooter className="justify-center">

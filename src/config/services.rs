@@ -14,6 +14,13 @@ pub struct ProductPhotos {
     pub disk: String,
 }
 
+/// Shipping: a flat rate per order, in whole cents.
+#[derive(Debug, Clone, Section)]
+pub struct Shipping {
+    #[env("SHIPPING_RATE", default = 1500)]
+    pub rate: i64,
+}
+
 /// Stripe test or live keys. `STRIPE_WEBHOOK_SECRET` comes from `stripe listen` in development
 /// and from the dashboard's webhook endpoint in production.
 #[derive(Clone, Section)]

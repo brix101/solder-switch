@@ -1,5 +1,6 @@
 mod inspire;
 pub mod low_stock;
+mod resize_photos;
 
 use laravel::schedule::{self, Schedule};
 

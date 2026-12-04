@@ -60,8 +60,12 @@ export default function CartShow() {
                                 </div>
                                 <DiscountCodeForm cart={cart} />
                                 <div className="flex justify-between text-muted-foreground">
-                                    <span>Shipping</span>
-                                    <span>At checkout</span>
+                                    <Link href="/shipping" className="underline-offset-4 hover:underline">
+                                        Shipping (US only)
+                                    </Link>
+                                    <span className="tabular-nums">
+                                        {cart.shipping > 0 ? formatPrice(cart.shipping) : 'Free'}
+                                    </span>
                                 </div>
                                 <Separator className="my-2" />
                                 <div className="flex justify-between text-base font-medium">

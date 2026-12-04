@@ -1,8 +1,9 @@
+use app::jobs::ResizeProductPhoto;
 use app::models::{Product, ProductPhoto, User};
 use laravel::http::client::Attachment;
 use laravel::model::create;
-use laravel::storage;
 use laravel::testing::prelude::*;
+use laravel::{queue, storage};
 
 const FIELDS: [(&str, &str); 6] = [
     ("name", "Corne V4"),
@@ -23,6 +24,15 @@ async fn corne() -> laravel::Result<Product> {
 
 async fn paths(product: &Product) -> laravel::Result<Vec<String>> {
     Ok(product.photos().await?.into_iter().map(|photo| photo.path).collect())
+}
+
+/// A one-colour PNG of the given size.
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    image::RgbImage::from_pixel(width, height, image::Rgb([40, 60, 80]))
+        .write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
+        .expect("the PNG encodes");
+    bytes
 }
 
 /// Corne V4 with photos named `names`, in that order.
@@ -49,13 +59,17 @@ async fn a_new_product_can_have_several_photos(app: Application) -> laravel::Res
         disk.assert_exists(path).await;
     }
 
+    // The first one uploaded is the main photo. Pages show its resized copies.
+    let main = &product.photos().await?[0];
+    let small = main.small_path.clone().expect("the small copy was made");
+    let large = main.large_path.clone().expect("the large copy was made");
     app.get("/products/corne-v4")
         .await
         .assert_inertia()
         .has_count("photos", 3)
-        // The first one uploaded is the main photo.
-        .satisfies("product.photo_url", |url: String| url.ends_with(&paths[0]))
-        .satisfies("photos.0.url", |url: String| url.ends_with(&paths[0]));
+        .satisfies("product.photo_url", |url: String| url.ends_with(&small))
+        .satisfies("photos.0.thumb_url", |url: String| url.ends_with(&small))
+        .satisfies("photos.0.url", |url: String| url.ends_with(&large));
 
     Ok(())
 }
@@ -235,6 +249,111 @@ async fn deleting_a_product_deletes_its_photos(app: Application) -> laravel::Res
         disk.assert_missing(path).await;
     }
     assert_eq!(ProductPhoto::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn uploads_get_a_small_and_a_large_copy(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("public")?;
+    let admin = User::factory().admin().create().await?;
+    // A large photo from a camera: one colour, so the PNG stays under the 4 MB upload limit.
+    app.post("/admin/products")
+        .acting_as(&admin)
+        .form(FIELDS)
+        .attach("photos[]", Attachment::from_data(png(3200, 2400), "front.png"))
+        .await
+        .assert_redirect_to("/admin/products");
+
+    let photo = corne().await?.photos().await?.remove(0);
+    let small = photo.small_path.expect("the small copy was made");
+    let large = photo.large_path.expect("the large copy was made");
+    // `products/<name>.png` gets `products/<name>-small.jpg` and `products/<name>-large.jpg`.
+    let stem = photo.path.trim_end_matches(".png");
+    assert_eq!(small, format!("{stem}-small.jpg"));
+    assert_eq!(large, format!("{stem}-large.jpg"));
+
+    let dimensions = |bytes: &[u8]| {
+        let image = image::load_from_memory(bytes).expect("a readable image");
+        (image.width(), image.height())
+    };
+    assert_eq!(dimensions(&disk.get(&small).await?), (800, 600));
+    assert_eq!(dimensions(&disk.get(&large).await?), (1600, 1200));
+    disk.assert_exists(&photo.path).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn resizing_happens_on_the_queue(app: Application) -> laravel::Result<()> {
+    storage::fake("public")?;
+    let queue = queue::fake();
+    let admin = User::factory().admin().create().await?;
+    let product = corne_with_photos(&app, &admin, &["a.png", "b.png"]).await?;
+
+    queue.assert_pushed_times::<ResizeProductPhoto>(2);
+
+    // Until the job runs, pages show the original.
+    let original = paths(&product).await?.remove(0);
+    app.get("/products/corne-v4")
+        .await
+        .assert_inertia()
+        .satisfies("product.photo_url", |url: String| url.ends_with(&original))
+        .satisfies("photos.0.url", |url: String| url.ends_with(&original))
+        .satisfies("photos.0.thumb_url", |url: String| url.ends_with(&original));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_photo_removes_its_copies_too(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("public")?;
+    let admin = User::factory().admin().create().await?;
+    let product = corne_with_photos(&app, &admin, &["a.png", "b.png"]).await?;
+    let photo = product.photos().await?.remove(0);
+    let copies = [photo.small_path.clone().unwrap(), photo.large_path.clone().unwrap()];
+
+    app.delete(format!("/admin/products/corne-v4/photos/{}", photo.id))
+        .acting_as(&admin)
+        .from("/admin/products/corne-v4/edit")
+        .await
+        .assert_redirect_back();
+
+    for path in copies.iter().chain([&photo.path]) {
+        disk.assert_missing(path).await;
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn older_photos_can_be_resized_with_a_command(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("public")?;
+    let product = Product::factory().create().await?;
+    // Uploaded before resizing existed: a file and a row, but no copies.
+    disk.put("products/old.png", png(1000, 1000)).await?;
+    let old = create!(ProductPhoto {
+        product_id: product.id,
+        path: "products/old.png"
+    })
+    .await?;
+
+    app.command("photos:resize")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Queued 1 photo for resizing.");
+
+    let old = ProductPhoto::find(old.id).await?.expect("the photo exists");
+    disk.assert_exists(old.small_path.as_deref().expect("the small copy was made"))
+        .await;
+    disk.assert_exists(old.large_path.as_deref().expect("the large copy was made"))
+        .await;
+
+    // Running it again finds nothing left to do.
+    app.command("photos:resize")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Queued 0 photos for resizing.");
 
     Ok(())
 }

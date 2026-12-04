@@ -49,7 +49,9 @@ export interface CartSummary {
     /** In cents, before the discount. */
     subtotal: number;
     discount: AppliedDiscount | null;
-    /** In cents: what the customer pays. */
+    /** In cents: the flat shipping rate, or 0 for an empty cart. */
+    shipping: number;
+    /** In cents: what the customer pays, shipping included. */
     total: number;
 }
 
@@ -70,15 +72,31 @@ export interface Order {
     id: number;
     status: OrderStatus;
     email: string | null;
-    /** In cents, after the discount. */
+    /** In cents, after the discount, with shipping. */
     total: number;
     discount_code: string | null;
     /** Cents taken off by `discount_code`. */
     discount: number;
+    /** In cents. */
+    shipping_fee: number;
+    /** Saved when the payment arrives, so pending orders have none. */
+    shipping_address: ShippingAddress | null;
     paid_at: string | null;
     tracking_number: string | null;
     shipped_at: string | null;
     created_at: string;
+}
+
+/** Matches `ShippingAddress` in `src/models/order.rs`. */
+export interface ShippingAddress {
+    name: string;
+    line1: string;
+    line2: string | null;
+    city: string;
+    state: string;
+    postal_code: string;
+    /** Two-letter code, such as `US`. */
+    country: string;
 }
 
 /** Matches `OrderItem` in `src/models/order.rs`: a copy of the product as it was bought. */
@@ -119,7 +137,10 @@ export interface RatingSummary {
 /** Matches `PhotoView` in `src/models/product.rs`: one of a product's photos, main photo first. */
 export interface ProductPhoto {
     id: number;
+    /** The large copy (1600 px), for the product page and zoom. */
     url: string;
+    /** The small copy (800 px), for thumbnails. Both are the original until resizing has run. */
+    thumb_url: string;
 }
 
 /** A row of the admin's customers list. */

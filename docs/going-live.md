@@ -83,6 +83,7 @@ Product photos are saved to the disk named by `PRODUCT_PHOTOS_DISK`, which is `p
   AWS_URL=https://images.yourdomain.com                     # the bucket's public address
   ```
 - [ ] After the first deploy, upload one photo in the admin and check that its URL starts with `AWS_URL` and that it loads in a private window.
+- [ ] Check that the worker made its resized copies: the product page's image URLs end in `-small.jpg` and `-large.jpg`. If you moved photos over from another disk, run `./solder-switch photos:resize` once to make copies for them.
 
 ## 5. Build and deploy
 
@@ -192,7 +193,7 @@ Do this last: once it's on, the money is real.
 
 ## 11. Queue worker and scheduler
 
-- [ ] **Queue worker:** emails are queued, so without a worker none of them is sent.
+- [ ] **Queue worker:** emails and photo resizing are queued, so without a worker no email is sent and photos stay full size.
   - Laravel Cloud: set `QUEUE_CONNECTION=cloud` and turn on managed queues. The `sqs` feature is already in `Cargo.toml`.
   - Elsewhere: keep `QUEUE_CONNECTION=database` and run `./solder-switch queue:work` as a second process. Restart it on every deploy.
 - [ ] **Scheduler:** `stock:alert` runs daily at 08:00 UTC.
@@ -216,13 +217,12 @@ The admin is a flag on `users`, and new sign-ups are never admins.
 
 ## 13. Shop pages
 
-A shop needs these before it takes money. Stripe asks for some of them when you activate the account, and Google asks for the privacy policy.
+The shop has `/shipping`, `/returns` and `/privacy`, linked from the footer. They describe what the code does: US-only shipping at `SHIPPING_RATE`, 30-day returns of unused boards, and exactly what data the shop keeps and who it shares it with. Customers reach you at `MAIL_FROM_ADDRESS`, so make sure that inbox is read.
 
-- [ ] **Shipping:** where you ship, the costs, how long building and delivery take (each board is handmade, so say so).
-- [ ] **Returns and refunds:** the time window, the condition, who pays return postage, and how refunds are made (through Stripe).
-- [ ] **Privacy policy:** what you collect (name, email, shipping address, orders, reviews; Google sign-in gives you name and email), who processes it (Stripe, the email provider, the host, Google), how long you keep it, and how to ask for a copy or deletion. Include GDPR wording if you sell to the EU or UK.
-- [ ] **Terms of sale**, and a **contact** address.
-- [ ] Link them from the site footer and the checkout.
+- [ ] Read all three and adjust them to your business: how long building usually takes, who pays for what, anything your state requires.
+- [ ] If you sell to the EU or UK later, the privacy page needs GDPR wording (a legal basis for each use, and the right to complain to a regulator).
+- [ ] Optional: terms of sale, and a contact page.
+- [ ] Give Stripe (account activation) and Google (consent screen) the `/privacy` and `/returns` URLs.
 
 ## 14. Privacy and logs
 
@@ -291,6 +291,7 @@ GOOGLE_CLIENT_ID=<production client id>
 GOOGLE_CLIENT_SECRET=<production client secret>
 
 LOW_STOCK_THRESHOLD=3
+SHIPPING_RATE=1500                 # flat rate per order, in cents; US addresses only
 
 # Not on Laravel Cloud, where the port is set for you:
 SERVER_HOST=0.0.0.0

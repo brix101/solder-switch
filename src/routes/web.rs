@@ -4,12 +4,16 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, cart, cart_discount, cart_items, checkout, connected_accounts, dashboard, email_verification, home, orders,
-    password, password_resets, product_reviews, products, profile, registration, session, social, stripe_webhooks,
+    password, password_resets, policies, product_reviews, products, profile, registration, session, social,
+    stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
+    route.get("/shipping", policies::shipping);
+    route.get("/returns", policies::returns);
+    route.get("/privacy", policies::privacy);
     route.get("/products", products::index);
     route.get("/products/{product}", products::show);
 

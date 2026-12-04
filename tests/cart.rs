@@ -155,7 +155,9 @@ async fn the_cart_page_shows_line_and_grand_totals(app: Application) -> laravel:
         .equals("cart.lines.0.line_total", 20_000)
         .equals("cart.lines.1.line_total", 2_500)
         .equals("cart.count", 3)
-        .equals("cart.total", 22_500);
+        .equals("cart.subtotal", 22_500)
+        .equals("cart.shipping", 1_500)
+        .equals("cart.total", 24_000);
 
     Ok(())
 }
@@ -167,6 +169,7 @@ async fn an_empty_cart_has_no_lines(app: Application) {
         .assert_ok()
         .assert_inertia()
         .has_count("cart.lines", 0)
+        .equals("cart.shipping", 0)
         .equals("cart.total", 0);
 }
 

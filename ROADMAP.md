@@ -332,8 +332,13 @@ Tips:
   - [x] Search box on the shop page (`/products?q=…`), with the match count, a Clear link and a "no matches" message
   - [x] Tests (`tests/search.rs`)
   - [ ] Later: typo tolerance (`pg_trgm` trigrams, or Meilisearch/Typesense), a search box in the header, search by meaning (vector search)
-- [ ] **Photo sizes**
-  - [ ] Thumbnails and resized copies (resize on upload in a queued job with the `image` crate, or use Cloudflare Image Transformations on R2)
+- [ ] **Photo sizes** (written and tested; run `laravel migrate`, then `laravel photos:resize` for photos you already uploaded, then tick)
+  - [ ] Each upload gets two resized JPEG copies in a queued job (`ResizeProductPhoto`, `src/images.rs`, the `image` crate): small (800 px) for cards, thumbnails, the cart and the admin; large (1600 px) for the product page and zoom
+  - [ ] Phone photos are turned upright (EXIF orientation); re-encoding drops their metadata, such as GPS location; transparency becomes white; images are never enlarged
+  - [ ] Pages show the original until the copies exist; deleting a photo deletes its copies
+  - [ ] `photos:resize` queues resizing for photos that have no copies yet (safe to run again)
+  - [ ] Tests (`tests/product_photos.rs`, and unit tests in `src/images.rs`)
+  - [ ] Later: WebP or AVIF copies (needs libwebp or an AVIF encoder; the `image` crate only writes lossless WebP, which is bigger than JPEG for photos); keep originals on a private disk, since they still carry their metadata
   - [x] Several photos per product: one **main image** (used on the shop list, cart and thumbnails) plus **other images** shown as a gallery on the product page
     - [x] `product_photos` table (product, path, position); the main image is the first, or one marked as main
     - [x] Admin: upload several at once, reorder, pick the main image, delete one (at most 10 per product)
@@ -376,8 +381,12 @@ Tips:
   - [ ] A queue worker for the emails, and `schedule:run` every minute for the low-stock alert
 - [ ] **Admin account**
   - [ ] Register on the live site, then make that account an admin with SQL (never run `db:seed` in production: it creates a test admin); add later admins from Admin → Customers
-- [ ] **Shop pages**
-  - [ ] Shipping, returns and privacy pages
+- [ ] **Shipping and shop pages** (written and tested; run `laravel migrate`, then tick)
+  - [ ] Checkout collects a US shipping address on Stripe's page and charges a flat `SHIPPING_RATE` ($15 by default) per order; the cart shows it, and order totals include it
+  - [ ] The paid webhook saves the address on the order (`shipping_address`, a JSON column); the admin order page, the customer's order page, the success page and the confirmation email show it
+  - [ ] `/shipping`, `/returns` (30 days, unused) and `/privacy`, linked from the footer; the shipping page reads the real rate, and the contact address is `MAIL_FROM_ADDRESS`
+  - [ ] Tests (`tests/checkout.rs`, `tests/cart.rs`, `tests/policies.rs`)
+  - [ ] Before launch: read the three pages and adjust them to your business (build times, any legal wording your state needs); add terms of sale if you want them
 
 **Try it yourself**
 - Build the Docker image locally and run it against your Docker Postgres before deploying anywhere.

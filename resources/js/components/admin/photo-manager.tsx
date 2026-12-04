@@ -46,7 +46,10 @@ export function PhotoManager({ product, photos, maxPhotos }: PhotoManagerProps) 
                         {photos.map((photo, position) => (
                             <li key={photo.id} className="flex flex-col gap-2">
                                 <div className="relative">
-                                    <ProductImage name={`${product.name}, photo ${position + 1}`} src={photo.url} />
+                                    <ProductImage
+                                        name={`${product.name}, photo ${position + 1}`}
+                                        src={photo.thumb_url}
+                                    />
                                     {position === 0 && <Badge className="absolute top-2 left-2">Main</Badge>}
                                 </div>
                                 <div className="flex items-center gap-1">

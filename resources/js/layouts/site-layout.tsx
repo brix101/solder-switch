@@ -74,7 +74,18 @@ function SiteFooter() {
                 </span>
                 <Separator orientation="vertical" className="hidden h-4 sm:block" />
                 <span>Handmade keyboards</span>
-                <span className="sm:ml-auto">© {new Date().getFullYear()} Solder &amp; Switch</span>
+                <nav className="flex flex-wrap gap-4 sm:ml-auto" aria-label="Shop policies">
+                    <Link href="/shipping" className="transition-colors hover:text-foreground">
+                        Shipping
+                    </Link>
+                    <Link href="/returns" className="transition-colors hover:text-foreground">
+                        Returns
+                    </Link>
+                    <Link href="/privacy" className="transition-colors hover:text-foreground">
+                        Privacy
+                    </Link>
+                </nav>
+                <span>© {new Date().getFullYear()} Solder &amp; Switch</span>
             </div>
         </footer>
     );

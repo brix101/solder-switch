@@ -3,6 +3,8 @@ pub mod config;
 pub mod console;
 pub mod events;
 pub mod http;
+pub mod images;
+pub mod jobs;
 pub mod listeners;
 pub mod mail;
 pub mod models;

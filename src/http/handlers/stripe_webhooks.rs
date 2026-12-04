@@ -19,8 +19,7 @@ pub async fn store(config: Section<StripeConfig>, request: Request) -> laravel::
 
     match StripeEvent::parse(payload).ok().or_abort(400)? {
         StripeEvent::CheckoutCompleted(session) if session.payment_status == "paid" => {
-            let email = session.customer_details.and_then(|details| details.email);
-            if Order::mark_paid(&session.id, email).await?
+            if Order::mark_paid(&session.id, session.email(), session.shipping_address()).await?
                 && let Some(order) = Order::for_stripe_session(&session.id).await?
             {
                 let order = order.link_to_verified_account().await?;

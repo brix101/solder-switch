@@ -7,7 +7,8 @@ import { Separator } from '@/components/ui/separator';
 import { AccountLayout } from '@/layouts/account-layout';
 import { formatDate } from '@/lib/dates';
 import { formatPrice } from '@/lib/money';
-import { OrderDiscount } from '@/components/orders/order-discount';
+import { OrderCharges } from '@/components/orders/order-charges';
+import { ShippingAddress } from '@/components/orders/shipping-address';
 import type { Order, OrderItem } from '@/types';
 
 interface Props {
@@ -57,11 +58,20 @@ export default function OrderShow({ order, items }: Props) {
                         ))}
                     </ul>
                     <Separator />
-                    <OrderDiscount order={order} />
+                    <OrderCharges order={order} />
                     <div className="flex justify-between font-medium">
                         <span>Total</span>
                         <span className="tabular-nums">{formatPrice(order.total)}</span>
                     </div>
+                    {order.shipping_address && (
+                        <>
+                            <Separator />
+                            <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                                <span className="font-medium text-foreground">Shipping to</span>
+                                <ShippingAddress address={order.shipping_address} />
+                            </div>
+                        </>
+                    )}
                 </CardContent>
             </Card>
         </AccountLayout>

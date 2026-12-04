@@ -49,7 +49,7 @@ export function ProductGallery({ name, photos }: { name: string; photos: Product
                                     position === index ? 'ring-2 ring-primary' : 'opacity-70 hover:opacity-100',
                                 )}
                             >
-                                <ProductImage name="" src={photo.url} className="rounded-lg" />
+                                <ProductImage name="" src={photo.thumb_url} className="rounded-lg" />
                             </button>
                         </li>
                     ))}

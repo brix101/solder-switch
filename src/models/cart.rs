@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use laravel::prelude::Session;
 use serde::{Deserialize, Serialize};
 
+use crate::config::services::Shipping;
 use crate::models::{DiscountCode, Product, ProductView};
 
 /// Where the cart lives in the session.
@@ -139,7 +140,9 @@ pub struct CartSummary {
     /// The sum of every line total, in cents.
     pub subtotal: i64,
     pub discount: Option<AppliedDiscount>,
-    /// What the customer pays: the subtotal less the discount, in cents.
+    /// The flat shipping rate, in cents; 0 for an empty cart.
+    pub shipping: i64,
+    /// What the customer pays: the subtotal less the discount, plus shipping, in cents.
     pub total: i64,
 }
 
@@ -182,13 +185,15 @@ impl CartSummary {
 
         let subtotal = lines.iter().map(|line| line.line_total).sum();
         let discount = applied_discount(session, subtotal).await?;
-        let total = subtotal - discount.as_ref().map_or(0, |discount| discount.amount);
+        let shipping = if lines.is_empty() { 0 } else { shipping_rate() };
+        let total = subtotal - discount.as_ref().map_or(0, |discount| discount.amount) + shipping;
 
         Ok(Self {
             count: cart.count(),
             lines,
             subtotal,
             discount,
+            shipping,
             total,
         })
     }
@@ -210,6 +215,11 @@ async fn applied_discount(session: &Session, subtotal: i64) -> laravel::Result<O
         amount: discount_code.amount_off(subtotal),
         discount_code,
     }))
+}
+
+/// The flat rate charged on every order (`SHIPPING_RATE`), in cents.
+pub fn shipping_rate() -> i64 {
+    laravel::config().section::<Shipping>().rate
 }
 
 #[cfg(test)]

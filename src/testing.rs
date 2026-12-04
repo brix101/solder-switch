@@ -27,6 +27,8 @@ pub fn configure() -> ApplicationBuilder {
             ("QUEUE_CONNECTION", "sync"),
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
+            // Pinned so a different rate in `.env` can't change the totals tests expect.
+            ("SHIPPING_RATE", "1500"),
             ("SMS_SENDER", "log"),
             // Fake keys: tests fake Stripe's API and sign webhooks with this secret.
             ("STRIPE_SECRET", "sk_test_fake"),

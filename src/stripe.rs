@@ -9,7 +9,7 @@ use serde::Deserialize;
 use sha2::Sha256;
 
 use crate::config::services::StripeConfig;
-use crate::models::{Order, OrderItem};
+use crate::models::{Order, OrderItem, ShippingAddress};
 
 const API: &str = "https://api.stripe.com/v1";
 
@@ -19,6 +19,9 @@ const TOLERANCE_SECONDS: i64 = 300;
 /// How long a customer has to pay before the session expires and the stock goes back on sale.
 const CHECKOUT_MINUTES: i64 = 31;
 
+/// Where the shop ships: Stripe's page only accepts addresses in these countries.
+const SHIPS_TO: [&str; 1] = ["US"];
+
 #[derive(Debug, Deserialize)]
 pub struct CheckoutSession {
     pub id: String,
@@ -27,11 +30,63 @@ pub struct CheckoutSession {
     #[serde(default)]
     pub payment_status: String,
     pub customer_details: Option<CustomerDetails>,
+    /// Where Stripe's newer API versions put the shipping address.
+    pub collected_information: Option<CollectedInformation>,
+    /// Where older API versions put it.
+    pub shipping_details: Option<ShippingDetails>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct CustomerDetails {
     pub email: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CollectedInformation {
+    pub shipping_details: Option<ShippingDetails>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ShippingDetails {
+    pub name: Option<String>,
+    pub address: Option<StripeAddress>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StripeAddress {
+    pub line1: Option<String>,
+    pub line2: Option<String>,
+    pub city: Option<String>,
+    pub state: Option<String>,
+    pub postal_code: Option<String>,
+    pub country: Option<String>,
+}
+
+impl CheckoutSession {
+    pub fn email(&self) -> Option<String> {
+        self.customer_details.as_ref()?.email.clone()
+    }
+
+    /// The address the customer entered on Stripe's page, whichever API version sent it.
+    pub fn shipping_address(&self) -> Option<ShippingAddress> {
+        let details = self
+            .collected_information
+            .as_ref()
+            .and_then(|collected| collected.shipping_details.as_ref())
+            .or(self.shipping_details.as_ref())?;
+        let address = details.address.as_ref()?;
+        let text = |value: &Option<String>| value.clone().unwrap_or_default();
+
+        Some(ShippingAddress {
+            name: text(&details.name),
+            line1: text(&address.line1),
+            line2: address.line2.clone().filter(|line| !line.is_empty()),
+            city: text(&address.city),
+            state: text(&address.state),
+            postal_code: text(&address.postal_code),
+            country: text(&address.country),
+        })
+    }
 }
 
 fn config() -> StripeConfig {
@@ -71,6 +126,29 @@ pub async fn create_checkout_session(
             (field("[price_data][product_data][name]"), item.name.clone()),
         ]);
     }
+
+    // Stripe asks for the address and charges the order's shipping fee on top of the items.
+    for (index, country) in SHIPS_TO.iter().enumerate() {
+        form.push((
+            format!("shipping_address_collection[allowed_countries][{index}]"),
+            (*country).to_owned(),
+        ));
+    }
+    let rate = |name: &str| format!("shipping_options[0][shipping_rate_data]{name}");
+    form.extend([
+        (rate("[type]"), "fixed_amount".to_owned()),
+        (
+            rate("[display_name]"),
+            if order.shipping_fee > 0 {
+                "Standard shipping"
+            } else {
+                "Free shipping"
+            }
+            .to_owned(),
+        ),
+        (rate("[fixed_amount][amount]"), order.shipping_fee.to_string()),
+        (rate("[fixed_amount][currency]"), "usd".to_owned()),
+    ]);
 
     if order.discount > 0 {
         let coupon = create_coupon(order).await?;

@@ -47,7 +47,7 @@ async fn customers_can_apply_a_code_in_any_case(app: Application) -> laravel::Re
         .equals("cart.discount.code", "SPRING-10")
         .equals("cart.discount.label", "10% off")
         .equals("cart.discount.amount", 2_000)
-        .equals("cart.total", 18_000);
+        .equals("cart.total", 18_000 + 1_500);
 
     Ok(())
 }
@@ -102,7 +102,7 @@ async fn a_deleted_code_drops_out_of_the_cart(app: Application) -> laravel::Resu
         .assert_session_missing("discount_code")
         .assert_inertia()
         .equals("cart.discount", serde_json::Value::Null)
-        .equals("cart.total", 20_000);
+        .equals("cart.total", 20_000 + 1_500);
 
     Ok(())
 }
@@ -125,7 +125,7 @@ async fn checkout_charges_the_discounted_total_on_stripe(app: Application) -> la
     let order = Order::for_stripe_session("cs_test_123")
         .await?
         .expect("the order exists");
-    assert_eq!(order.total, 37_800 - 1_500);
+    assert_eq!(order.total, 37_800 - 1_500 + 1_500);
     assert_eq!(order.discount, 1_500);
     assert_eq!(order.discount_code.as_deref(), Some("TAKE-15"));
 
