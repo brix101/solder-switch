@@ -10,8 +10,9 @@ pub struct User {
     pub name: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
+    /// `None` for accounts that signed up with Google and haven't set a password.
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     #[default]

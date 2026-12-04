@@ -1,18 +1,17 @@
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface GoogleAuthButtonProps {
     children: React.ReactNode;
 }
 
-// TODO(google-login): Google sign-in isn't built yet, so the button stays disabled.
-// To finish it: read docs/social-login.md, add the OAuth redirect and callback routes,
-// then turn this into a link to the redirect route and drop `disabled`.
+/** Signing in leaves the site for Google's page; a plain link does a full page load. */
 export function GoogleAuthButton({ children }: GoogleAuthButtonProps) {
     return (
-        <Button type="button" variant="outline" disabled title="Coming soon" className="w-full">
+        <a href="/auth/google/redirect" className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}>
             <GoogleIcon />
             {children}
-        </Button>
+        </a>
     );
 }
 

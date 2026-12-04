@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, cart, cart_items, checkout, dashboard, home, orders, password, products, profile, registration, session,
-    stripe_webhooks,
+    social, stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
@@ -30,6 +30,8 @@ pub fn routes(route: &mut Router) {
         route.post("/login", session::store);
         route.get("/sign-up", registration::create);
         route.post("/sign-up", registration::store);
+        route.get("/auth/{provider}/redirect", social::redirect);
+        route.get("/auth/{provider}/callback", social::callback);
     });
 
     route.middleware(Authenticate).group(|route| {

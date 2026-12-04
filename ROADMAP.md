@@ -277,12 +277,16 @@ Tips:
   - [x] Sign up (`/sign-up`, tests in `tests/registration.rs`)
   - [ ] Link guest orders to an account by email, but only once the email is verified (otherwise anyone could sign up with someone else's email and see their orders)
   - [ ] Password reset
-  - [ ] Sign in with Google (`docs/social-login.md`): replace the disabled button; link to an existing account only when Google says the email is verified
+  - [x] Sign in with Google (`docs/social-login.md`): replace the disabled button; link to an existing account only when Google says the email is verified
 - [ ] **Linked accounts** (several sign-in methods on one account, like Better Auth's account linking)
-  - [ ] `social_accounts` table (user, provider, provider id; unique per provider id, one of each provider per user) instead of the docs' single `provider` column on `users`
+  - [x] `social_accounts` table (user, provider, provider id; unique per provider id, one of each provider per user) instead of the docs' single `provider` column on `users`
   - [ ] Settings → "Connected accounts": connect Google (and later GitHub or others) while logged in, and disconnect them
+    - [ ] Move `/auth/{provider}/redirect` and `/callback` out of the guest-only group; when someone is logged in, the callback links Google to them instead of logging in (one redirect URI in Google, no second callback)
+    - [ ] Refuse a Google account that's already linked to someone else, and a second Google account on the same user
+    - [ ] Settings shows how you sign in: Google connected or not, password set or not
   - [ ] Never remove the last way in: can't disconnect the only provider when the account has no password
-  - [ ] Password becomes optional for accounts that signed up with a provider; "Set a password" for them
+  - [ ] "Set a password" in Settings for accounts that signed up with Google (no current-password field; the column is already nullable)
+  - [ ] Tests: connect, already-linked elsewhere, disconnect, last-way-in refusal, set a password then log in with it
 - [x] **Customer dashboard**
   - [x] A real account page in the shop's layout: recent orders, order status at a glance, account details (`/dashboard`, tabs in `layouts/account-layout.tsx`)
   - [x] Account menu in the header (Overview, Orders, Settings, Admin for admins, Log out)

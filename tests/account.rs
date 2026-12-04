@@ -7,6 +7,13 @@ async fn reload(user: &User) -> laravel::Result<User> {
     Ok(User::find(user.id).await?.expect("the user exists"))
 }
 
+async fn password_is(user: &User, plain: &str) -> laravel::Result<bool> {
+    Ok(match reload(user).await?.password {
+        Some(hash) => hash::check(plain, &hash).await,
+        None => false,
+    })
+}
+
 #[laravel::test]
 async fn guests_are_sent_to_log_in(app: Application) {
     app.get("/account").await.assert_redirect_to("/login");
@@ -107,7 +114,7 @@ async fn changing_the_password_needs_the_current_one(app: Application) -> larave
         .await
         .assert_redirect_back_with_errors(&["current_password"]);
 
-    assert!(hash::check("old-password", &reload(&user).await?.password).await);
+    assert!(password_is(&user, "old-password").await?);
 
     Ok(())
 }
@@ -127,7 +134,7 @@ async fn customers_can_change_their_password(app: Application) -> laravel::Resul
         .await
         .assert_redirect_back_without_errors();
 
-    assert!(hash::check("new-password-123", &reload(&user).await?.password).await);
+    assert!(password_is(&user, "new-password-123").await?);
 
     Ok(())
 }

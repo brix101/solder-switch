@@ -1,7 +1,9 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { InfoIcon } from 'lucide-react';
 
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { PasswordInput } from '@/components/password-input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,10 +11,19 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSepar
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
+import type { SharedProps } from '@/types';
 
 export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) {
+    const { status } = usePage<SharedProps>().props;
+
     return (
         <div className={cn('flex flex-col gap-6', className)} {...props}>
+            {status && (
+                <Alert>
+                    <InfoIcon />
+                    <AlertDescription>{status}</AlertDescription>
+                </Alert>
+            )}
             <Card>
                 <CardHeader className="text-center">
                     <CardTitle className="text-xl">Welcome back</CardTitle>

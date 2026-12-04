@@ -10,4 +10,5 @@ pub mod products;
 pub mod profile;
 pub mod registration;
 pub mod session;
+pub mod social;
 pub mod stripe_webhooks;
