@@ -1,11 +1,16 @@
-use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
-use laravel::prelude::*;
+use serde_json::json;
 
-use crate::models::{AdminPolicy, User};
+use crate::models::Product;
 
-pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
-    user.authorize(AdminPolicy::view_dashboard, ()).await?;
+pub async fn show() -> laravel::Result<Page> {
+    let published = Product::published.eq(true);
 
-    Ok(inertia::render("admin/Dashboard", props! { name => &user.name }))
+    let stats = json!({
+        "products": Product::query().count().await?,
+        "published": Product::query().filter(published.clone()).count().await?,
+        "outOfStock": Product::query().filter(published & Product::stock.eq(0)).count().await?,
+    });
+
+    Ok(inertia::render("admin/Dashboard", props! { stats }))
 }

@@ -3,6 +3,7 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{admin, dashboard, home, products, registration, session};
+use crate::http::middleware::ensure_admin;
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
@@ -18,9 +19,21 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);
-        route.get("/admin", admin::dashboard::show);
         route.post("/logout", session::destroy);
     });
+
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, ensure_admin))
+        .group(|route| {
+            route.get("/", admin::dashboard::show);
+            route.get("/products", admin::products::index);
+            route.get("/products/create", admin::products::create);
+            route.post("/products", admin::products::store);
+            route.get("/products/{product}/edit", admin::products::edit);
+            route.put("/products/{product}", admin::products::update);
+            route.delete("/products/{product}", admin::products::destroy);
+        });
 
     route
         .fallback(async || laravel::abort(404))

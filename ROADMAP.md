@@ -120,21 +120,24 @@ Tips:
   - [x] `/products/{slug}` shows one product; unknown or unpublished slug gives 404
   - [x] Format cents as money (`12999` → `$129.99`): `formatPrice` in `resources/js/lib/money.ts`
   - [x] Shared `SiteLayout` (header + footer) and a Shop link in the header
-- [ ] **Admin pages**
-  - [ ] `/admin/products`: list every product, including unpublished ones
-  - [ ] Add a product (form + validation)
-  - [ ] Edit a product
-  - [ ] Delete a product (with a confirm step)
-- [ ] **Validation**
-  - [ ] Name required, price above 0, stock 0 or more
-  - [ ] Slug unique, made from the name
+- [x] **Admin pages**
+  - [x] Admin shell: sidebar (one `navigation` list in `layouts/admin-layout.tsx`), breadcrumbs, flash messages
+  - [x] `ensure_admin` middleware guards every `/admin` route
+  - [x] Dashboard with stat cards (products, published, out of stock; orders and revenue later)
+  - [x] `/admin/products`: list every product, including unpublished ones
+  - [x] Add a product (form + validation)
+  - [x] Edit a product
+  - [x] Delete a product (with a confirm step)
+- [x] **Validation**
+  - [x] Name required, price above 0, stock 0 or more
+  - [x] Slug unique, made from the name (filled in as you type; editable)
 - [ ] **Photos**
   - [ ] Upload a photo on the admin form
   - [ ] Show it on the product pages
 - [ ] **Tests**
   - [ ] Guests see only published products (written in `tests/products.rs`; run `cargo test --test products`, then tick)
-  - [ ] Only admins can add, edit or delete
-  - [ ] Invalid input shows errors
+  - [ ] Only admins can add, edit or delete (written in `tests/admin_products.rs`; run `cargo test --test admin_products`, then tick)
+  - [ ] Invalid input shows errors (written in `tests/admin_products.rs`)
 
 **Try it yourself**
 - Write `fn format_price(cents: u32) -> String` with unit tests first: `0`, `5`, `100`, `12999`, `100000`. Where does it belong: Rust, React, or both?

@@ -24,7 +24,7 @@ pub struct AdminPolicy;
 
 #[policy]
 impl AdminPolicy {
-    pub fn view_dashboard(user: &User) -> bool {
+    pub fn access(user: &User) -> bool {
         user.is_admin
     }
 }

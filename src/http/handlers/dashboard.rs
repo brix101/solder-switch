@@ -6,7 +6,7 @@ use crate::models::{AdminPolicy, User};
 
 #[laravel::auth::page(home)]
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
-    let can_view_admin = user.can(AdminPolicy::view_dashboard, ()).await?;
+    let can_view_admin = user.can(AdminPolicy::access, ()).await?;
 
     Ok(inertia::render(
         "Dashboard",

@@ -1,51 +1,58 @@
 import { Link } from '@inertiajs/react';
-import { ArrowLeftIcon, PackageIcon, ReceiptIcon } from 'lucide-react';
+import { DollarSignIcon, EyeIcon, PackageIcon, PackageXIcon, PlusIcon, ReceiptIcon } from 'lucide-react';
 
-import { Badge } from '@/components/ui/badge';
+import { StatCard } from '@/components/admin/stat-card';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AuthLayout } from '@/layouts/auth-layout';
+import { AdminLayout } from '@/layouts/admin-layout';
 
 interface Props {
-    name: string;
+    stats: {
+        products: number;
+        published: number;
+        outOfStock: number;
+    };
 }
 
-const sections = [
-    { icon: PackageIcon, title: 'Products', description: 'Add and edit keyboards', stage: 'Stage 1' },
-    { icon: ReceiptIcon, title: 'Orders', description: 'Track and ship orders', stage: 'Stage 4' },
-];
-
-export default function AdminDashboard({ name }: Props) {
+export default function AdminDashboard({ stats }: Props) {
     return (
-        <AuthLayout title="Admin">
+        <AdminLayout
+            title="Dashboard"
+            actions={
+                <Link href="/admin/products/create" className={buttonVariants()}>
+                    <PlusIcon data-icon="inline-start" />
+                    Add product
+                </Link>
+            }
+        >
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <StatCard label="Products" icon={PackageIcon} value={stats.products} hint="All products, hidden too" />
+                <StatCard label="In the shop" icon={EyeIcon} value={stats.published} hint="Published and visible" />
+                <StatCard
+                    label="Out of stock"
+                    icon={PackageXIcon}
+                    value={stats.outOfStock}
+                    hint="Published, but none left"
+                />
+                {/* TODO(orders): fill these in Stage 4. */}
+                <StatCard label="Orders" icon={ReceiptIcon} />
+                <StatCard label="Revenue" icon={DollarSignIcon} />
+            </div>
+
             <Card>
                 <CardHeader>
-                    <CardTitle>Admin</CardTitle>
-                    <CardDescription>Signed in as {name}. Only admins can see this page.</CardDescription>
+                    <CardTitle>Getting started</CardTitle>
+                    <CardDescription>What you can manage here today.</CardDescription>
                 </CardHeader>
-
-                <CardContent className="flex flex-col gap-6">
-                    <ul className="flex flex-col gap-3">
-                        {sections.map((section) => (
-                            <li key={section.title} className="flex items-center gap-3 rounded-lg border p-3">
-                                <section.icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                                <div className="flex flex-col">
-                                    <span className="text-sm font-medium">{section.title}</span>
-                                    <span className="text-sm text-muted-foreground">{section.description}</span>
-                                </div>
-                                <Badge variant="outline" className="ml-auto">
-                                    {section.stage}
-                                </Badge>
-                            </li>
-                        ))}
-                    </ul>
-
-                    <Link href="/dashboard" className={buttonVariants({ variant: 'outline' })}>
-                        <ArrowLeftIcon data-icon="inline-start" />
-                        Back to your dashboard
+                <CardContent className="flex flex-wrap gap-2">
+                    <Link href="/admin/products" className={buttonVariants({ variant: 'outline' })}>
+                        Manage products
+                    </Link>
+                    <Link href="/products" className={buttonVariants({ variant: 'outline' })}>
+                        See the shop as a customer
                     </Link>
                 </CardContent>
             </Card>
-        </AuthLayout>
+        </AdminLayout>
     );
 }

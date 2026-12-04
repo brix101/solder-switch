@@ -2,6 +2,7 @@
 export interface SharedProps {
     name: string;
     loggedIn: boolean;
+    user: { name: string; email: string } | null;
     status: string | null;
     [key: string]: unknown;
 }
@@ -18,4 +19,9 @@ export interface Product {
     published: boolean;
     created_at: string;
     updated_at: string;
+}
+
+/** One-time messages from `inertia::flash`, shown on the next page. */
+export interface FlashData {
+    success?: string;
 }
