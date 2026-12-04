@@ -1,3 +1,3 @@
 mod user;
 
-pub use user::{User, UserFactory};
+pub use user::{AdminPolicy, User, UserFactory};

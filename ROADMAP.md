@@ -70,7 +70,7 @@ Tips:
   - [x] `npx shadcn init`
   - [x] Add components: button, card, input, label, spinner
   - [x] Check the frontend still type-checks and builds (`npm run types:check`, `npm run build`)
-- [ ] **Login**
+- [x] **Login**
   - [x] Handler module `src/http/handlers/session.rs`: `create` (show form), `store` (log in), `destroy` (log out)
   - [x] Private `/dashboard` for logged-in users
   - [x] Limit failed logins (5 a minute)
@@ -79,18 +79,19 @@ Tips:
   - [x] Turn on Inertia history encryption, so Back after logout can't show the dashboard (`docs/authentication.md`, "Logging out")
   - [x] Optional: "Remember me" checkbox (`attempt(...).remember(bool)`)
   - [x] Dashboard uses the shared layout and links back home
-- [ ] **Admin access**
-  - [ ] Migration: `is_admin` column on `users` (default false)
-  - [ ] Add the field to the `User` struct
-  - [ ] Seeder makes the test user an admin
-  - [ ] Only admins can reach `/admin` (policy or middleware)
-  - [ ] Tests: admin gets in, regular user gets a 403
+- [x] **Admin access**
+  - [x] Migration: `is_admin` column on `users` (default false)
+  - [x] Add the field to the `User` struct (`#[default]`, so sign-up never makes admins)
+  - [x] Seeder makes the test user an admin
+  - [x] Only admins can reach `/admin`: `AdminPolicy::view_dashboard` in `src/models/user.rs`
+  - [x] Admin button on the dashboard, shown only to admins
+  - [x] Tests in `tests/admin.rs`: guest → login, user → 403, admin gets in, new sign-ups aren't admins
 - [x] **Home page**
   - [x] Replace the welcome page with a simple Solder & Switch home page
   - [x] Header with the shop name and a Log in / Dashboard link
-- [ ] **Wrap up**
-  - [ ] `cargo test`, `cargo clippy --all-targets`, `npm run check` all pass
-  - [ ] Commit Stage 0
+- [x] **Wrap up**
+  - [x] `cargo test`, `cargo clippy --all-targets`, `npm run check` all pass
+  - [x] Commit Stage 0
 
 **Try it yourself**
 - Before writing the login: trace the welcome page end to end. Route in `src/routes/web.rs` → handler → `inertia::render` → React page. Explain each hop out loud.
@@ -316,5 +317,6 @@ Tips:
 
 Decisions, problems and things learned go here, newest first.
 
+- 2026-12-04: Stage 0 done. Admins are a flag on `users` checked by `AdminPolicy`; new sign-ups are never admins.
 - 2026-12-03: Development database is Postgres 17 in Docker (`compose.yaml`), so it matches production. Tried SQLite first, then switched.
 - 2026-12-03: Named the project Solder & Switch. Created with `laravel new --rust`.

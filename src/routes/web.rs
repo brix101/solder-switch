@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, home, registration, session};
+use crate::http::handlers::{admin, dashboard, home, registration, session};
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
@@ -16,6 +16,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);
+        route.get("/admin", admin::dashboard::show);
         route.post("/logout", session::destroy);
     });
 

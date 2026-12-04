@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { ArrowLeftIcon } from 'lucide-react';
+import { ArrowLeftIcon, ShieldIcon } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,9 +8,10 @@ import { AuthLayout } from '@/layouts/auth-layout';
 interface Props {
     name: string;
     email: string;
+    canViewAdmin: boolean;
 }
 
-export default function Dashboard({ name, email }: Props) {
+export default function Dashboard({ name, email, canViewAdmin }: Props) {
     return (
         <AuthLayout title="Dashboard">
             <Card>
@@ -23,6 +24,13 @@ export default function Dashboard({ name, email }: Props) {
                     <p className="text-sm text-muted-foreground">Signed in as {email}</p>
 
                     <div className="flex flex-col gap-2">
+                        {canViewAdmin && (
+                            <Link href="/admin" className={buttonVariants()}>
+                                <ShieldIcon data-icon="inline-start" />
+                                Admin
+                            </Link>
+                        )}
+
                         <Link href="/" className={buttonVariants({ variant: 'secondary' })}>
                             <ArrowLeftIcon data-icon="inline-start" />
                             Back to the shop
