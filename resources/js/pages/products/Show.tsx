@@ -2,19 +2,25 @@ import { Form, Link } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 
 import { ProductImage } from '@/components/product-image';
+import { ReviewSection } from '@/components/reviews/review-section';
+import { Stars } from '@/components/reviews/stars';
 import { StockBadge } from '@/components/stock-badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
-import type { Product } from '@/types';
+import type { Product, RatingSummary, Review } from '@/types';
 
 interface Props {
     product: Product;
+    reviews: Review[];
+    rating: RatingSummary;
+    myReview: { rating: number; body: string } | null;
+    canReview: boolean;
 }
 
-export default function ProductShow({ product }: Props) {
+export default function ProductShow({ product, reviews, rating, myReview, canReview }: Props) {
     return (
         <SiteLayout title={product.name}>
             <section className="mx-auto max-w-6xl px-6 py-12">
@@ -33,6 +39,15 @@ export default function ProductShow({ product }: Props) {
                         <StockBadge stock={product.stock} />
                         <h1 className="text-3xl font-semibold tracking-tight">{product.name}</h1>
                         <p className="text-2xl">{formatPrice(product.price)}</p>
+                        {rating.average !== null && (
+                            <a
+                                href="#reviews"
+                                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <Stars rating={rating.average} />
+                                {rating.average.toFixed(1)} ({rating.count})
+                            </a>
+                        )}
                         <p className="text-pretty text-muted-foreground">{product.description}</p>
 
                         {product.stock === 0 ? (
@@ -72,6 +87,14 @@ export default function ProductShow({ product }: Props) {
                         )}
                     </div>
                 </div>
+
+                <ReviewSection
+                    slug={product.slug}
+                    reviews={reviews}
+                    rating={rating}
+                    myReview={myReview}
+                    canReview={canReview}
+                />
             </section>
         </SiteLayout>
     );

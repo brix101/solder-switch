@@ -311,8 +311,12 @@ Tips:
   - [x] Admin → Discount codes: list (with how many paid orders used each), add, delete
   - [x] Tests (`tests/discount_codes.rs`)
   - [ ] Later: usage limits (once per customer, a total cap) and a minimum order amount
-- [ ] **Reviews**
-  - [ ] Only customers who bought the product can review it
+- [x] **Reviews**
+  - [x] Only customers who bought the product can review it: an order with it that has shipped or been delivered (paid-but-unshipped, cancelled and unpaid don't count)
+  - [x] One review per customer per product (1–5 stars and text); they can edit or delete it
+  - [x] Product page: average rating near the price, and the reviews with "Ada L."-style names so full names aren't published
+  - [x] Tests (`tests/reviews.rs`)
+  - [ ] Later: stars on the shop's product cards; admin can remove a review
 - [ ] **Low-stock alert**
   - [ ] Daily scheduled task that emails you
 - [ ] **Search**

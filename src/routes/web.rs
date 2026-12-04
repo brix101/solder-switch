@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, cart, cart_discount, cart_items, checkout, connected_accounts, dashboard, email_verification, home, orders,
-    password, password_resets, products, profile, registration, session, social, stripe_webhooks,
+    password, password_resets, product_reviews, products, profile, registration, session, social, stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
@@ -47,6 +47,9 @@ pub fn routes(route: &mut Router) {
         route.post("/logout", session::destroy);
         route.get("/orders", orders::index);
         route.get("/orders/{order}", orders::show);
+        route.post("/products/{product}/review", product_reviews::store);
+        route.put("/products/{product}/review", product_reviews::update);
+        route.delete("/products/{product}/review", product_reviews::destroy);
         route.get("/account", profile::edit);
         route.put("/account/profile", profile::update);
         route.put("/account/password", password::update);

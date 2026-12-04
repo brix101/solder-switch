@@ -97,3 +97,21 @@ export interface Connection {
     name: string;
     connected: boolean;
 }
+
+/** Matches `ReviewView` in `src/models/review.rs`. */
+export interface Review {
+    id: number;
+    /** Such as "Ada L.". */
+    author: string;
+    /** 1 to 5. */
+    rating: number;
+    body: string;
+    created_at: string;
+}
+
+/** Matches `RatingSummary` in `src/models/review.rs`. */
+export interface RatingSummary {
+    /** Such as 4.3; `null` with no reviews. */
+    average: number | null;
+    count: number;
+}
