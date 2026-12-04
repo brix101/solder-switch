@@ -1,16 +1,20 @@
+use laravel::db::Builder;
 use laravel::http::UploadedFile;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::search::Searchable;
 use laravel::storage;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::config::services::ProductPhotos;
 
-#[model(route_key = "slug")]
+#[model(route_key = "slug", searchable)]
 pub struct Product {
     pub id: i64,
+    #[search(full_text)]
     pub name: String,
     pub slug: String,
+    #[search(full_text)]
     pub description: String,
     /// Whole cents: 12999 is $129.99.
     pub price: i32,
@@ -44,6 +48,13 @@ impl Product {
 
 fn photos_disk() -> String {
     laravel::config().section::<ProductPhotos>().disk.clone()
+}
+
+/// The shop's search box finds published products only.
+impl Searchable for Product {
+    fn indexed(query: Builder<Self>) -> Builder<Self> {
+        query.filter(Product::published.eq(true))
+    }
 }
 
 /// A product as pages see it: every column, plus the photo's URL on whichever disk stores photos.

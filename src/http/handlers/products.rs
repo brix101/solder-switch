@@ -1,18 +1,31 @@
 use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
 use serde_json::json;
 
 use crate::models::{Product, ProductView, RatingSummary, Review, User};
 
-pub async fn index() -> laravel::Result<Page> {
-    let products = Product::query()
-        .filter(Product::published.eq(true))
-        .order_by(Product::name.asc())
-        .get()
-        .await?;
+#[laravel::query]
+pub struct ProductSearch {
+    #[default]
+    q: String,
+}
+
+/// The shop, or what the search box found: best matches first.
+pub async fn index(Query(search): Query<ProductSearch>) -> laravel::Result<Page> {
+    let terms = search.q.trim();
+    let products = if terms.is_empty() {
+        Product::query()
+            .filter(Product::published.eq(true))
+            .order_by(Product::name.asc())
+            .get()
+            .await?
+    } else {
+        Product::search(terms).get().await?
+    };
     let products = ProductView::many(products).await?;
 
-    Ok(inertia::render("products/Index", props! { products }))
+    Ok(inertia::render("products/Index", props! { products, "q" => terms }))
 }
 
 pub async fn show(product: Product, auth: Auth<User>) -> laravel::Result<Page> {

@@ -322,8 +322,11 @@ Tips:
   - [x] Lists published keyboards with `LOW_STOCK_THRESHOLD` (default 3) or fewer left, sold-out first, each linking to its edit page
   - [x] Tests (`tests/low_stock.rs`)
   - [ ] In production: run the scheduler every minute (cron `schedule:run`, or the host's scheduler) and a queue worker for the emails
-- [ ] **Search**
-  - [ ] Search products by name and description
+- [x] **Search**
+  - [x] Search products by name and description: Postgres full-text search (`#[search(full_text)]`, the framework's `database` search engine, `english` stemming so "switch" finds "switches"), best matches first, published products only
+  - [x] Search box on the shop page (`/products?q=…`), with the match count, a Clear link and a "no matches" message
+  - [x] Tests (`tests/search.rs`)
+  - [ ] Later: typo tolerance (`pg_trgm` trigrams, or Meilisearch/Typesense), a search box in the header, search by meaning (vector search)
 - [ ] **Photo sizes**
   - [ ] Thumbnails and resized copies (resize on upload in a queued job with the `image` crate, or use Cloudflare Image Transformations on R2)
   - [ ] Several photos per product: one **main image** (used on the shop list, cart and thumbnails) plus **other images** shown as a gallery on the product page
