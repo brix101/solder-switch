@@ -74,6 +74,9 @@ pub fn routes(route: &mut Router) {
             route.get("/products/{product}/edit", admin::products::edit);
             route.put("/products/{product}", admin::products::update);
             route.delete("/products/{product}", admin::products::destroy);
+            route.post("/products/{product}/photos", admin::product_photos::store);
+            route.put("/products/{product}/photos", admin::product_photos::update);
+            route.delete("/products/{product}/photos/{photo}", admin::product_photos::destroy);
             route.get("/discount-codes", admin::discount_codes::index);
             route.post("/discount-codes", admin::discount_codes::store);
             route.delete("/discount-codes/{discount_code}", admin::discount_codes::destroy);

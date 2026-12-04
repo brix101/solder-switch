@@ -1,6 +1,6 @@
 use laravel::db::Builder;
 use laravel::http::UploadedFile;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{Faker, IntoCreate, create, factory, model, update};
 use laravel::search::Searchable;
 use laravel::storage;
 use laravel::time::Timestamp;
@@ -22,27 +22,108 @@ pub struct Product {
     pub stock: i32,
     #[default]
     pub published: bool,
-    pub photo_path: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 
+/// One of a product's photos. The one with the lowest `position` is the main photo.
+#[model]
+pub struct ProductPhoto {
+    pub id: i64,
+    pub product_id: i64,
+    pub path: String,
+    #[default]
+    pub position: i32,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// A photo as pages see it.
+#[derive(Serialize)]
+pub struct PhotoView {
+    pub id: i64,
+    pub url: String,
+}
+
+/// The most photos a product can have.
+pub const MAX_PHOTOS: usize = 10;
+
 impl Product {
-    /// Saves an uploaded photo under a random name and returns its path.
-    pub async fn store_photo(photo: &UploadedFile) -> laravel::Result<String> {
-        photo.store("products").disk(photos_disk()).await
+    /// The product's photos in display order, main photo first.
+    pub async fn photos(&self) -> laravel::Result<Vec<ProductPhoto>> {
+        ProductPhoto::query()
+            .filter(ProductPhoto::product_id.eq(self.id))
+            .order_by(ProductPhoto::position.asc())
+            .order_by(ProductPhoto::id.asc())
+            .get()
+            .await
     }
 
-    pub async fn delete_photo(path: &str) -> laravel::Result<()> {
-        storage::disk(&photos_disk())?.delete(path).await?;
+    /// Saves uploaded photos after the ones the product already has, in the order given.
+    pub async fn add_photos(&self, files: &[UploadedFile]) -> laravel::Result<()> {
+        let mut position = self.photos().await?.last().map_or(0, |last| last.position + 1);
+        for file in files {
+            let path = file.store("products").disk(photos_disk()).await?;
+            create!(ProductPhoto {
+                product_id: self.id,
+                path,
+                position,
+            })
+            .await?;
+            position += 1;
+        }
         Ok(())
     }
 
-    pub async fn photo_url(&self) -> laravel::Result<Option<String>> {
-        match &self.photo_path {
-            Some(path) => Ok(Some(storage::disk(&photos_disk())?.url(path).await?)),
-            None => Ok(None),
+    /// Puts the photos in the order of `ids`. Ids that aren't this product's are ignored, and
+    /// photos left out keep their place after the listed ones.
+    pub async fn reorder_photos(&self, ids: &[i64]) -> laravel::Result<()> {
+        let mut photos = self.photos().await?;
+        photos.sort_by_key(|photo| ids.iter().position(|id| *id == photo.id).unwrap_or(usize::MAX));
+        for (position, photo) in photos.iter_mut().enumerate() {
+            let position = i32::try_from(position).unwrap_or(i32::MAX);
+            if photo.position != position {
+                update!(photo { position }).await?;
+            }
         }
+        Ok(())
+    }
+
+    /// Deletes the product's photo files. Their rows go with the product.
+    pub async fn delete_photo_files(&self) -> laravel::Result<()> {
+        for photo in self.photos().await? {
+            storage::disk(&photos_disk())?.delete(&photo.path).await?;
+        }
+        Ok(())
+    }
+}
+
+impl ProductPhoto {
+    pub async fn url(&self) -> laravel::Result<String> {
+        storage::disk(&photos_disk())?.url(&self.path).await
+    }
+
+    pub async fn view(&self) -> laravel::Result<PhotoView> {
+        Ok(PhotoView {
+            id: self.id,
+            url: self.url().await?,
+        })
+    }
+
+    pub async fn views(photos: &[ProductPhoto]) -> laravel::Result<Vec<PhotoView>> {
+        let mut views = Vec::with_capacity(photos.len());
+        for photo in photos {
+            views.push(photo.view().await?);
+        }
+        Ok(views)
+    }
+
+    /// Deletes the photo and its file.
+    pub async fn delete_with_file(self) -> laravel::Result<()> {
+        let path = self.path.clone();
+        self.delete().await?;
+        storage::disk(&photos_disk())?.delete(&path).await?;
+        Ok(())
     }
 }
 
@@ -57,7 +138,7 @@ impl Searchable for Product {
     }
 }
 
-/// A product as pages see it: every column, plus the photo's URL on whichever disk stores photos.
+/// A product as pages see it: every column, plus its main photo's URL.
 #[derive(Serialize)]
 pub struct ProductView {
     #[serde(flatten)]
@@ -67,14 +148,26 @@ pub struct ProductView {
 
 impl ProductView {
     pub async fn new(product: Product) -> laravel::Result<Self> {
-        let photo_url = product.photo_url().await?;
-        Ok(Self { product, photo_url })
+        Ok(Self::many(vec![product]).await?.pop().expect("one product in, one out"))
     }
 
+    /// One query for all the products' main photos, however many products there are.
     pub async fn many(products: Vec<Product>) -> laravel::Result<Vec<Self>> {
+        let ids: Vec<i64> = products.iter().map(|product| product.id).collect();
+        let photos = ProductPhoto::query()
+            .filter(ProductPhoto::product_id.is_in(&ids))
+            .order_by(ProductPhoto::position.asc())
+            .order_by(ProductPhoto::id.asc())
+            .get()
+            .await?;
+
         let mut views = Vec::with_capacity(products.len());
         for product in products {
-            views.push(Self::new(product).await?);
+            let photo_url = match photos.iter().find(|photo| photo.product_id == product.id) {
+                Some(photo) => Some(photo.url().await?),
+                None => None,
+            };
+            views.push(Self { product, photo_url });
         }
         Ok(views)
     }

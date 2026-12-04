@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,23 +27,25 @@ function slugify(text: string): string {
         .replace(/^-+|-+$/g, '');
 }
 
+/** Errors for the photo list come back per file, such as `photos.2`; show the first. */
+function photoError(errors: Record<string, string>): string | undefined {
+    return errors.photos ?? Object.entries(errors).find(([key]) => key.startsWith('photos.'))?.[1];
+}
+
 export function ProductForm({ product }: ProductFormProps) {
     const [name, setName] = useState(product?.name ?? '');
     const [slug, setSlug] = useState(product?.slug ?? '');
     // A new product's slug follows its name until someone edits the slug by hand.
     const [slugEdited, setSlugEdited] = useState(product !== undefined);
-    const [removePhoto, setRemovePhoto] = useState(false);
-    const [preview, setPreview] = useState<string | null>(null);
+    const [previews, setPreviews] = useState<string[]>([]);
 
-    // Free the preview's memory when it changes or the form closes.
+    // Free the previews' memory when they change or the form closes.
     useEffect(
         () => () => {
-            if (preview) URL.revokeObjectURL(preview);
+            for (const preview of previews) URL.revokeObjectURL(preview);
         },
-        [preview],
+        [previews],
     );
-
-    const shownPhoto = preview ?? (removePhoto ? null : (product?.photo_url ?? null));
 
     return (
         <Card className="max-w-2xl">
@@ -143,47 +146,48 @@ export function ProductForm({ product }: ProductFormProps) {
                                 </Field>
                             </div>
 
-                            <Field data-invalid={errors.photo ? true : undefined}>
-                                <FieldLabel htmlFor="photo">Photo</FieldLabel>
-                                <div className="flex items-start gap-4">
-                                    <ProductImage
-                                        name={name || 'New product'}
-                                        src={shownPhoto}
-                                        className="w-32 shrink-0 rounded-lg"
+                            {/* An existing product's photos are managed in their own card, beside this form. */}
+                            {!product && (
+                                <Field data-invalid={photoError(errors) ? true : undefined}>
+                                    <FieldLabel htmlFor="photos">Photos</FieldLabel>
+                                    {previews.length > 0 && (
+                                        <ul className="grid grid-cols-4 gap-2">
+                                            {previews.map((preview, position) => (
+                                                <li key={preview} className="relative">
+                                                    <ProductImage
+                                                        name={name || 'New product'}
+                                                        src={preview}
+                                                        className="rounded-lg"
+                                                    />
+                                                    {position === 0 && (
+                                                        <Badge className="absolute top-1.5 left-1.5">Main</Badge>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                    <Input
+                                        id="photos"
+                                        name="photos[]"
+                                        type="file"
+                                        multiple
+                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                        onChange={(event) => {
+                                            const files = Array.from(event.target.files ?? []);
+                                            setPreviews(files.map((file) => URL.createObjectURL(file)));
+                                        }}
+                                        aria-invalid={photoError(errors) ? true : undefined}
                                     />
-                                    <div className="flex min-w-0 flex-1 flex-col gap-3">
-                                        <Input
-                                            id="photo"
-                                            name="photo"
-                                            type="file"
-                                            accept="image/jpeg,image/png,image/webp,image/gif"
-                                            onChange={(event) => {
-                                                const file = event.target.files?.[0];
-                                                setPreview(file ? URL.createObjectURL(file) : null);
-                                            }}
-                                            aria-invalid={errors.photo ? true : undefined}
-                                        />
-                                        {product?.photo_url && !preview && (
-                                            <Field orientation="horizontal">
-                                                <Checkbox
-                                                    id="remove_photo"
-                                                    name="remove_photo"
-                                                    checked={removePhoto}
-                                                    onCheckedChange={(checked) => setRemovePhoto(checked)}
-                                                />
-                                                <FieldLabel htmlFor="remove_photo" className="font-normal">
-                                                    Remove the current photo
-                                                </FieldLabel>
-                                            </Field>
-                                        )}
-                                    </div>
-                                </div>
-                                {errors.photo ? (
-                                    <FieldError errors={[{ message: errors.photo }]} />
-                                ) : (
-                                    <FieldDescription>JPEG, PNG, WebP or GIF, up to 4 MB.</FieldDescription>
-                                )}
-                            </Field>
+                                    {photoError(errors) ? (
+                                        <FieldError errors={[{ message: photoError(errors) }]} />
+                                    ) : (
+                                        <FieldDescription>
+                                            Up to 10 JPEG, PNG, WebP or GIF images, 4 MB each. The first is the main
+                                            photo; you can reorder them after saving.
+                                        </FieldDescription>
+                                    )}
+                                </Field>
+                            )}
 
                             <Field orientation="horizontal">
                                 <Checkbox

@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
-use crate::models::{Product, ProductView};
+use crate::models::{MAX_PHOTOS, Product, ProductPhoto, ProductView};
 
 // Slugs are lowercase words joined by dashes, such as `split-42`.
 #[laravel::input(fills = Product)]
@@ -26,9 +26,11 @@ pub struct NewProduct {
     pub stock: i32,
     #[serde(default)]
     pub published: bool,
+    /// The first becomes the main photo.
     #[fill(skip)]
-    #[validate(image, max_kilobytes(4096))]
-    pub photo: Option<UploadedFile>,
+    #[serde(default)]
+    #[validate(max_items(10), image, max_kilobytes(4096))]
+    pub photos: Vec<UploadedFile>,
 }
 
 /// The same fields as `NewProduct`, but the slug may keep its current value.
@@ -52,13 +54,6 @@ pub struct UpdateProduct {
     pub stock: i32,
     #[serde(default)]
     pub published: bool,
-    #[fill(skip)]
-    #[validate(image, max_kilobytes(4096))]
-    pub photo: Option<UploadedFile>,
-    /// Ticked to take the current photo off without uploading a new one.
-    #[fill(skip)]
-    #[serde(default)]
-    pub remove_photo: bool,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -72,13 +67,10 @@ pub async fn create() -> Page {
     inertia::render("admin/products/Create", props! {})
 }
 
-pub async fn store(Valid(input): Valid<NewProduct>) -> laravel::Result<Redirect> {
-    let photo_path = match &input.photo {
-        Some(photo) => Some(Product::store_photo(photo).await?),
-        None => None,
-    };
-
-    let product = create!(Product { photo_path, ..input }).await?;
+pub async fn store(Valid(mut input): Valid<NewProduct>) -> laravel::Result<Redirect> {
+    let photos = std::mem::take(&mut input.photos);
+    let product = create!(Product { ..input }).await?;
+    product.add_photos(&photos).await?;
 
     inertia::flash("success", format!("{} was added.", product.name))?;
 
@@ -86,29 +78,18 @@ pub async fn store(Valid(input): Valid<NewProduct>) -> laravel::Result<Redirect>
 }
 
 pub async fn edit(product: Product) -> laravel::Result<Page> {
+    let photos = ProductPhoto::views(&product.photos().await?).await?;
     let product = ProductView::new(product).await?;
 
-    Ok(inertia::render("admin/products/Edit", props! { product }))
+    Ok(inertia::render(
+        "admin/products/Edit",
+        props! { product, photos, maxPhotos => MAX_PHOTOS },
+    ))
 }
 
+/// Saves the product's details. Its photos are managed on the same page by `product_photos`.
 pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) -> laravel::Result<Redirect> {
-    let old_photo = product.photo_path.clone();
-    let photo_path = match (&input.photo, input.remove_photo) {
-        (Some(photo), _) => Some(Product::store_photo(photo).await?),
-        (None, true) => None,
-        (None, false) => old_photo.clone(),
-    };
-
-    update!(product {
-        photo_path: photo_path.clone(),
-        ..input
-    })
-    .await?;
-
-    // Only delete the old file once the product no longer points at it.
-    if let Some(old) = old_photo.filter(|old| photo_path.as_ref() != Some(old)) {
-        Product::delete_photo(&old).await?;
-    }
+    update!(product { ..input }).await?;
 
     inertia::flash("success", format!("{} was saved.", product.name))?;
 
@@ -117,12 +98,8 @@ pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) ->
 
 pub async fn destroy(product: Product) -> laravel::Result<Redirect> {
     let name = product.name.clone();
-    let photo_path = product.photo_path.clone();
+    product.delete_photo_files().await?;
     product.delete().await?;
-
-    if let Some(path) = photo_path {
-        Product::delete_photo(&path).await?;
-    }
 
     inertia::flash("success", format!("{name} was deleted."))?;
 

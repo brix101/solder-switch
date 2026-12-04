@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Product, ProductView, RatingSummary, Review, User};
+use crate::models::{Product, ProductPhoto, ProductView, RatingSummary, Review, User};
 
 #[laravel::query]
 pub struct ProductSearch {
@@ -45,12 +45,14 @@ pub async fn show(product: Product, auth: Auth<User>) -> laravel::Result<Page> {
     let my_review = my_review.map(|review| json!({ "rating": review.rating, "body": review.body }));
 
     let reviews = Review::views(&reviews).await?;
+    let photos = ProductPhoto::views(&product.photos().await?).await?;
     let product = ProductView::new(product).await?;
 
     Ok(inertia::render(
         "products/Show",
         props! {
             product,
+            photos,
             reviews,
             rating,
             myReview => my_review,

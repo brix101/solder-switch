@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 
-import { ProductImage } from '@/components/product-image';
+import { ProductGallery } from '@/components/product-gallery';
 import { ReviewSection } from '@/components/reviews/review-section';
 import { Stars } from '@/components/reviews/stars';
 import { StockBadge } from '@/components/stock-badge';
@@ -10,17 +10,18 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
-import type { Product, RatingSummary, Review } from '@/types';
+import type { Product, ProductPhoto, RatingSummary, Review } from '@/types';
 
 interface Props {
     product: Product;
+    photos: ProductPhoto[];
     reviews: Review[];
     rating: RatingSummary;
     myReview: { rating: number; body: string } | null;
     canReview: boolean;
 }
 
-export default function ProductShow({ product, reviews, rating, myReview, canReview }: Props) {
+export default function ProductShow({ product, photos, reviews, rating, myReview, canReview }: Props) {
     return (
         <SiteLayout title={product.name}>
             <section className="mx-auto max-w-6xl px-6 py-12">
@@ -33,7 +34,7 @@ export default function ProductShow({ product, reviews, rating, myReview, canRev
                 </Link>
 
                 <div className="mt-8 grid gap-10 md:grid-cols-2">
-                    <ProductImage name={product.name} src={product.photo_url} />
+                    <ProductGallery name={product.name} photos={photos} />
 
                     <div className="flex flex-col items-start gap-5">
                         <StockBadge stock={product.stock} />

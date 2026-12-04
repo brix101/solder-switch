@@ -329,27 +329,15 @@ Tips:
   - [ ] Later: typo tolerance (`pg_trgm` trigrams, or Meilisearch/Typesense), a search box in the header, search by meaning (vector search)
 - [ ] **Photo sizes**
   - [ ] Thumbnails and resized copies (resize on upload in a queued job with the `image` crate, or use Cloudflare Image Transformations on R2)
-  - [ ] Several photos per product: one **main image** (used on the shop list, cart and thumbnails) plus **other images** shown as a gallery on the product page
-    - [ ] `product_photos` table (product, path, position); the main image is the first, or one marked as main
-    - [ ] Admin: upload several at once, reorder, pick the main image, delete one
-    - [ ] Move the current `photo_path` into the new table (a migration that copies it), then drop the old column
-
-**Try it yourself**
-- Model discounts two ways: an `enum Discount { Percent(u8), Fixed(u32) }` and a `trait Discount`. Which reads better here, and why?
-- Make sure a discount can never push a total below zero. Write the test first.
-- Use `queue::fake` in a test to check that paying sends the confirmation email, without sending one.
-
-**Done when:** customers can sign up and reset passwords, get emails after paying and shipping, and can use a discount code.
-
-## Stage 6: Go live
-
-**Read first:** `docs/deployment.md`, `docs/middleware.md` (trusting proxies), `docs/logging.md`, `docs/encryption.md` (the app key)
-
-**Rust concepts**
-- Release builds: `cargo build --release`, and why they're slower to build but faster to run
-- Reading settings from the environment
-
-**Steps**
+  - [x] Several photos per product: one **main image** (used on the shop list, cart and thumbnails) plus **other images** shown as a gallery on the product page
+    - [x] `product_photos` table (product, path, position); the main image is the first, or one marked as main
+    - [x] Admin: upload several at once, reorder, pick the main image, delete one (at most 10 per product)
+    - [x] Move the current `photo_path` into the new table (a migration that copies it), then drop the old column
+    - [x] Product page gallery: thumbnails to switch photos, click to zoom (full-screen, arrows and ←/→ keys)
+    - [x] Tests (`tests/product_photos.rs`)
+- [ ] **Product page and discovery**
+  - [ ] "You might also like": related products on the product page
+  - [ ] Featured products: an admin "Featured" switch, and a featured section on the home page
 - [ ] **Database**
   - [ ] Managed Postgres in production
 - [ ] **Deploy**
