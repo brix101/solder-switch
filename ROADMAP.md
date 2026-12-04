@@ -311,11 +311,11 @@ Tips:
   - [x] Admin → Discount codes: list (with how many paid orders used each), add, delete
   - [x] Tests (`tests/discount_codes.rs`)
   - [ ] Later: usage limits (once per customer, a total cap) and a minimum order amount
-- [ ] **Customers in the admin** (written; run `cargo test`, then tick)
-  - [ ] Admin → Customers: everyone with an account, newest first, search by name or email; paid orders and total spent, Admin / Google / Unverified badges
-  - [ ] Customer page: their orders (linking to the admin order), reviews, how they sign in, email verified or not
-  - [ ] Make admin / Remove admin, with a confirmation; admins can't remove their own access, so there's always one left
-  - [ ] Tests (`tests/admin_customers.rs`)
+- [x] **Customers in the admin**
+  - [x] Admin → Customers: everyone with an account, newest first, search by name or email; paid orders and total spent, Admin / Google / Unverified badges
+  - [x] Customer page: their orders (linking to the admin order), reviews, how they sign in, email verified or not
+  - [x] Make admin / Remove admin, with a confirmation; admins can't remove their own access, so there's always one left
+  - [x] Tests (`tests/admin_customers.rs`)
 - [x] **Reviews**
   - [x] Only customers who bought the product can review it: an order with it that has shipped or been delivered (paid-but-unshipped, cancelled and unpaid don't count)
   - [x] One review per customer per product (1–5 stars and text); they can edit or delete it
