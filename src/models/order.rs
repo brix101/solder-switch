@@ -1,6 +1,7 @@
+use std::collections::HashMap;
 use std::fmt;
 
-use laravel::db;
+use laravel::db::{self, col};
 use laravel::model::{Faker, IntoCreate, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -29,6 +30,9 @@ impl OrderStatus {
         Self::Delivered,
         Self::Cancelled,
     ];
+
+    /// Orders the customer actually paid for: everything but pending and cancelled.
+    pub const PAID_FOR: [Self; 3] = [Self::Paid, Self::Shipped, Self::Delivered];
 
     pub fn can_become(self, next: Self) -> bool {
         use OrderStatus::*;
@@ -404,5 +408,57 @@ mod tests {
 
         assert_eq!(sold_out.to_string(), "Split 42 just sold out.");
         assert_eq!(one_left.to_string(), "Only 1 of Split 42 left. Your cart was updated.");
+    }
+}
+
+/// What a customer has bought: the orders they paid for, and those orders' total in cents.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Spending {
+    pub orders: i64,
+    pub spent: i64,
+}
+
+impl Spending {
+    /// Each customer's spending, in one query. Customers with no paid orders aren't in the map.
+    pub async fn of_customers(user_ids: &[u64]) -> laravel::Result<HashMap<u64, Spending>> {
+        #[derive(db::FromRow)]
+        struct Row {
+            user_id: u64,
+            orders: i64,
+            spent: i64,
+        }
+
+        let rows: Vec<Row> = db::table("orders")
+            .select((
+                "user_id",
+                col("*").count().alias("orders"),
+                // `sum` of a bigint is a numeric in Postgres.
+                db::raw!("coalesce(sum(total), 0)::bigint").alias("spent"),
+            ))
+            .filter(col("user_id").is_in(user_ids))
+            .filter(col("status").is_in(OrderStatus::PAID_FOR))
+            .group_by(["user_id"])
+            .get()
+            .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                (
+                    row.user_id,
+                    Spending {
+                        orders: row.orders,
+                        spent: row.spent,
+                    },
+                )
+            })
+            .collect())
+    }
+
+    pub async fn of(user: &User) -> laravel::Result<Spending> {
+        Ok(Self::of_customers(&[user.id])
+            .await?
+            .remove(&user.id)
+            .unwrap_or_default())
     }
 }

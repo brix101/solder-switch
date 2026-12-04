@@ -36,7 +36,7 @@ pub async fn index() -> laravel::Result<Page> {
         // Paid orders only: pending checkouts may never be paid, and cancelled ones don't count.
         let uses = Order::query()
             .filter(Order::discount_code.eq(&code.code))
-            .filter(Order::status.is_in([OrderStatus::Paid, OrderStatus::Shipped, OrderStatus::Delivered]))
+            .filter(Order::status.is_in(OrderStatus::PAID_FOR))
             .count()
             .await?;
         rows.push(json!({

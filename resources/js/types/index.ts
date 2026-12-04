@@ -121,3 +121,43 @@ export interface ProductPhoto {
     id: number;
     url: string;
 }
+
+/** A row of the admin's customers list. */
+export interface CustomerRow {
+    id: number;
+    name: string;
+    email: string;
+    verified: boolean;
+    is_admin: boolean;
+    /** Signs in with Google. */
+    google: boolean;
+    /** Paid, shipped or delivered orders. */
+    orders: number;
+    /** Those orders' total, in cents. */
+    spent: number;
+    created_at: string;
+}
+
+export interface Customer {
+    id: number;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+    is_admin: boolean;
+    created_at: string;
+}
+
+export interface Spending {
+    orders: number;
+    spent: number;
+}
+
+export interface CustomerReview {
+    id: number;
+    rating: number;
+    body: string;
+    /** Null if the product was deleted. */
+    product_name: string | null;
+    product_slug: string | null;
+    created_at: string;
+}

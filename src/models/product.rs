@@ -107,7 +107,7 @@ impl Product {
             .filter(col("mine.product_id").eq(self.id))
             .filter(col("other.product_id").ne(self.id))
             // Orders that were actually paid for, not abandoned checkouts.
-            .filter(col("orders.status").is_in([OrderStatus::Paid, OrderStatus::Shipped, OrderStatus::Delivered]))
+            .filter(col("orders.status").is_in(OrderStatus::PAID_FOR))
             .filter(col("products.published").eq(true))
             .group_by(["other.product_id"])
             .order_by(db::raw!("count(distinct other.order_id)").desc())

@@ -1,3 +1,5 @@
+pub mod customer_admin;
+pub mod customers;
 pub mod dashboard;
 pub mod discount_codes;
 pub mod order_emails;

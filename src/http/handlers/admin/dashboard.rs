@@ -5,7 +5,7 @@ use crate::models::{Order, OrderStatus, Product};
 
 pub async fn show() -> laravel::Result<Page> {
     let published = Product::published.eq(true);
-    let sold = Order::status.is_in([OrderStatus::Paid, OrderStatus::Shipped, OrderStatus::Delivered]);
+    let sold = Order::status.is_in(OrderStatus::PAID_FOR);
 
     let stats = json!({
         "products": Product::query().count().await?,

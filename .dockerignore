@@ -1,0 +1,21 @@
+# Secrets never go into the image: production settings come from the host.
+.env
+.env.*
+!.env.example
+
+# Build output and dependencies are made inside the image.
+target
+node_modules
+public/build
+public/hot
+bootstrap/ssr
+.vite
+
+# Local files the image doesn't need.
+storage
+.git
+.github
+.agents
+docs
+tests
+*.md

@@ -110,35 +110,14 @@ Whichever host you choose, every deploy does the same four things:
 
 ### Option B: Docker (Railway, Fly.io, a VPS)
 
-- [ ] Add a `Dockerfile` with three stages: Rust builds the binary, Node builds the assets, and a small final image holds only what runs. A starting point (check the Rust and Node versions against your machine):
-  ```dockerfile
-  FROM rust:1-bookworm AS rust
-  WORKDIR /app
-  COPY . .
-  RUN cargo build --release
-
-  FROM node:22-bookworm AS assets
-  WORKDIR /app
-  COPY package.json package-lock.json ./
-  RUN npm ci
-  COPY . .
-  RUN npm run build
-
-  FROM debian:bookworm-slim
-  RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
-      && rm -rf /var/lib/apt/lists/*
-  WORKDIR /app
-  COPY --from=rust /app/target/release/solder-switch ./solder-switch
-  COPY --from=assets /app/public ./public
-  COPY resources/views ./resources/views
-  RUN mkdir -p storage && useradd --system app && chown app storage
-  USER app
-  ENV SERVER_HOST=0.0.0.0 SERVER_PORT=8000
-  EXPOSE 8000
-  CMD ["./solder-switch"]
+- [x] The project's `Dockerfile` builds in three stages: Rust builds the binary, Node builds the assets, and a slim Debian image (about 240 MB) runs them as a non-root `app` user. `.dockerignore` keeps `.env`, `target/` and `node_modules/` out of the image.
+- [ ] Build it and try it against a database before deploying anywhere:
+  ```shell
+  docker build -t solder-switch .
+  docker run --rm --env-file .env.production solder-switch ./solder-switch migrate --force
+  docker run --rm --env-file .env.production -p 8000:8000 solder-switch
   ```
-- [ ] Add a `.dockerignore` with `target`, `node_modules`, `.env` and `storage`, so secrets and build output never enter the image.
-- [ ] Build and run it locally against your Docker Postgres before deploying anywhere (a roadmap "Try it yourself" item).
+  The app won't start without its required settings (such as `STRIPE_SECRET`): it lists what's missing.
 - [ ] On the host, run the same image three ways:
   - **web:** `./solder-switch`
   - **worker:** `./solder-switch queue:work`
@@ -231,7 +210,7 @@ The admin is a flag on `users`, and new sign-ups are never admins.
   ```sql
   UPDATE users SET is_admin = true WHERE email = 'you@yourdomain.com';
   ```
-  (A nicer option for later: a `user:admin <email>` console command.)
+  Only the first admin needs this: after that, use **Make admin** on a customer's page in Admin → Customers.
 - [ ] Add the real products in the admin, with photos, and mark two or three as **Featured** for the home page.
 - [ ] Add the launch discount codes, if any.
 

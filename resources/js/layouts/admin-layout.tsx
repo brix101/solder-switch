@@ -65,7 +65,7 @@ const navigation: { label: string; items: NavItem[] }[] = [
             { title: 'Products', href: '/admin/products', icon: PackageIcon },
             { title: 'Orders', href: '/admin/orders', icon: ReceiptIcon },
             { title: 'Discount codes', href: '/admin/discount-codes', icon: TicketPercentIcon },
-            { title: 'Customers', href: '/admin/customers', icon: UsersIcon, comingSoon: true },
+            { title: 'Customers', href: '/admin/customers', icon: UsersIcon },
         ],
     },
 ];
