@@ -1,11 +1,11 @@
-use laravel::auth::{Authenticatable, RememberToken, policy};
+use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 #[model]
-#[derive(Authenticatable)]
+#[derive(Authenticatable, MustVerifyEmail)]
 pub struct User {
     pub id: u64,
     pub name: String,

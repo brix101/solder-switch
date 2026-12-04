@@ -1,10 +1,10 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::PreventRequestForgery;
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, cart, cart_items, checkout, connected_accounts, dashboard, home, orders, password, password_resets,
-    products, profile, registration, session, social, stripe_webhooks,
+    admin, cart, cart_items, checkout, connected_accounts, dashboard, email_verification, home, orders, password,
+    password_resets, products, profile, registration, session, social, stripe_webhooks,
 };
 use crate::http::middleware::ensure_admin;
 
@@ -49,6 +49,13 @@ pub fn routes(route: &mut Router) {
         route.put("/account/profile", profile::update);
         route.put("/account/password", password::update);
         route.delete("/account/connections/{provider}", connected_accounts::destroy);
+        route.get("/verify-email", email_verification::show);
+        route
+            .post("/verify-email", email_verification::store)
+            .middleware(Throttle::per_minute(6).bucket("verification-resend"));
+        route
+            .get("/verify-email/{id}/{hash}", email_verification::verify)
+            .middleware(Throttle::per_minute(6).bucket("verification-verify"));
     });
 
     route

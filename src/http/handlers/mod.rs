@@ -4,6 +4,7 @@ pub mod cart_items;
 pub mod checkout;
 pub mod connected_accounts;
 pub mod dashboard;
+pub mod email_verification;
 pub mod home;
 pub mod orders;
 pub mod password;

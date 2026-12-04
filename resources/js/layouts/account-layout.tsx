@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { VerifyEmailAlert } from '@/components/verify-email-alert';
 import { SiteLayout } from '@/layouts/site-layout';
 import { cn } from '@/lib/utils';
 import type { FlashData } from '@/types';
@@ -59,6 +60,7 @@ export function AccountLayout({ title, children }: AccountLayoutProps) {
                         <AlertDescription>{message.error}</AlertDescription>
                     </Alert>
                 )}
+                <VerifyEmailAlert />
 
                 {children}
             </section>

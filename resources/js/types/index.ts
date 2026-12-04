@@ -2,7 +2,7 @@
 export interface SharedProps {
     name: string;
     loggedIn: boolean;
-    user: { name: string; email: string; isAdmin: boolean } | null;
+    user: { name: string; email: string; emailVerified: boolean; isAdmin: boolean } | null;
     status: string | null;
     cart: CartSummary;
     [key: string]: unknown;

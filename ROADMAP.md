@@ -273,9 +273,12 @@ Tips:
   - [x] Shipped, with tracking, queued by "Mark shipped"
   - [x] Previews for admins: "Emails" card on each admin order page
   - [x] Tests with `mail::fake()` (`tests/order_emails.rs`)
-- [ ] **Customer accounts**
+- [x] **Customer accounts**
   - [x] Sign up (`/sign-up`, tests in `tests/registration.rs`)
-  - [ ] Link guest orders to an account by email, but only once the email is verified (otherwise anyone could sign up with someone else's email and see their orders)
+  - [x] Link guest orders to an account by email, but only once the email is verified (otherwise anyone could sign up with someone else's email and see their orders)
+    - [x] Email verification (`docs/verification.md`): a link on sign-up and on changing the email; a "Verify your email" banner with "Send a new link" on account pages; expired links ask for a new one
+    - [x] Guest orders with that email join the account when it's verified, on Google login (Google verified it), and when a guest order is paid by an already-verified account's email
+    - [x] Tests (`tests/email_verification.rs`)
   - [x] Forgot password (`docs/passwords.md`; the login page already links to `/forgot-password`)
     - [x] `/forgot-password`: enter your email, get a reset link; the same message whether or not the account exists
     - [x] `/reset-password/{token}`: choose a new password; an expired or used link sends you back to ask for a new one

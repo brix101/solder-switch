@@ -23,6 +23,7 @@ pub async fn store(config: Section<StripeConfig>, request: Request) -> laravel::
             if Order::mark_paid(&session.id, email).await?
                 && let Some(order) = Order::for_stripe_session(&session.id).await?
             {
+                let order = order.link_to_verified_account().await?;
                 OrderConfirmation::queue_for(&order).await?;
             }
         }

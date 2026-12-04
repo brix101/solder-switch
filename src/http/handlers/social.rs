@@ -5,7 +5,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::http::handlers::dashboard;
-use crate::models::{SocialAccount, User};
+use crate::models::{Order, SocialAccount, User};
 
 pub async fn redirect(Params(provider): Params<Provider>) -> laravel::Result<Redirect> {
     social::redirect(provider)
@@ -37,6 +37,7 @@ pub async fn callback(Params(provider): Params<Provider>, auth: Auth<User>) -> l
     };
 
     auth.login(&user).remember(true).await?;
+    Order::link_guest_orders(&user).await?;
 
     Ok(Redirect::intended(dashboard::show, ()))
 }

@@ -1,4 +1,4 @@
-use laravel::auth::Authenticated;
+use laravel::auth::{Authenticated, EmailVerification};
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
@@ -46,6 +46,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>) -> laravel::Result<P
 
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
+    verification: EmailVerification<User>,
     Valid(input): Valid<UpdateProfile>,
 ) -> laravel::Result<Redirect> {
     let email_changed = input.email != user.email;
@@ -56,15 +57,20 @@ pub async fn update(
     })
     .await?;
 
-    // A new address hasn't been verified yet. This matters once verified emails unlock guest orders.
+    // A new address isn't verified yet, and verified addresses bring in guest orders.
     if email_changed {
         update!(user {
             email_verified_at: None::<Timestamp>
         })
         .await?;
+        verification.send_link(&user).await?;
+        inertia::flash(
+            "success",
+            format!("Your profile was saved. We sent a link to {} to verify it.", user.email),
+        )?;
+    } else {
+        inertia::flash("success", "Your profile was saved.")?;
     }
-
-    inertia::flash("success", "Your profile was saved.")?;
 
     Ok(Redirect::back())
 }

@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{CartSummary, Product};
+use crate::models::{CartSummary, Product, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -207,11 +207,42 @@ impl Order {
         {
             status: OrderStatus::Paid,
             paid_at: laravel::now(),
-            email: email,
+            email: email.map(|email| email.to_lowercase()),
         })
         .await?;
 
         Ok(updated > 0)
+    }
+
+    /// Gives a verified account the orders placed as a guest with its email. Only a verified
+    /// address counts: anyone can sign up with someone else's email. Returns how many were linked.
+    pub async fn link_guest_orders(user: &User) -> laravel::Result<u64> {
+        if user.email_verified_at.is_none() {
+            return Ok(0);
+        }
+
+        update!(Order::query()
+            .filter(Order::user_id.is_null())
+            .filter(Order::email.eq(&user.email))
+        {
+            user_id: user.id,
+        })
+        .await
+    }
+
+    /// A guest order that was just paid goes straight to the verified account with its email,
+    /// if there is one. Returns the order as it is now.
+    pub async fn link_to_verified_account(self) -> laravel::Result<Order> {
+        let (None, Some(email)) = (self.user_id, &self.email) else {
+            return Ok(self);
+        };
+        let Some(user) = User::first_where(User::email.eq(email) & !User::email_verified_at.is_null()).await? else {
+            return Ok(self);
+        };
+
+        Order::link_guest_orders(&user).await?;
+
+        Ok(Order::find(self.id).await?.unwrap_or(self))
     }
 
     /// Cancels an unpaid order whose Checkout session expired and puts its stock back on sale.
