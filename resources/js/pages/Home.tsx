@@ -1,28 +1,11 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRightIcon, CpuIcon, PackageCheckIcon, ScanSearchIcon, WrenchIcon } from 'lucide-react';
 
+import { ProductCard } from '@/components/product-card';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { SiteLayout } from '@/layouts/site-layout';
-
-const builds = [
-    {
-        name: 'Split 42',
-        layout: 'Column-staggered split, 42 keys',
-        description: 'A compact split for touch typists. Thumb clusters, hot-swap sockets, low-profile case.',
-    },
-    {
-        name: 'Trackball Split',
-        layout: 'Split with a built-in trackball',
-        description: 'Keep your hands on the keys. An optical sensor PCB in the right half replaces the mouse.',
-    },
-    {
-        name: 'Sixty-Five',
-        layout: '65% with arrows',
-        description: 'A familiar layout in a small footprint. Hot-swap, so you can try switches without soldering.',
-    },
-];
+import type { Product } from '@/types';
 
 const steps = [
     {
@@ -47,11 +30,16 @@ const steps = [
     },
 ];
 
-export default function Home() {
+interface Props {
+    /** Featured keyboards, topped up with the newest. */
+    products: Product[];
+}
+
+export default function Home({ products }: Props) {
     return (
         <SiteLayout title="Handmade keyboards">
             <Hero />
-            <Builds />
+            {products.length > 0 && <Featured products={products} />}
             <Process />
             <CallToAction />
         </SiteLayout>
@@ -115,29 +103,28 @@ function KeyboardIllustration() {
     );
 }
 
-function Builds() {
+function Featured({ products }: Props) {
     return (
-        <section id="builds" className="scroll-mt-14 border-t bg-muted/30">
+        <section id="featured" className="scroll-mt-14 border-t bg-muted/30">
             <div className="mx-auto max-w-6xl px-6 py-20">
-                <SectionHeading
-                    title="The first batch"
-                    description="Three boards are on the bench now. Each one will be available in small numbers."
-                />
-
-                <div className="mt-10 grid gap-6 md:grid-cols-3">
-                    {builds.map((build) => (
-                        <Card key={build.name}>
-                            <CardHeader>
-                                <CardTitle>{build.name}</CardTitle>
-                                <CardDescription>{build.layout}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="text-sm text-muted-foreground">{build.description}</CardContent>
-                            <CardFooter>
-                                <Badge variant="outline">Coming soon</Badge>
-                            </CardFooter>
-                        </Card>
-                    ))}
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <SectionHeading
+                        title="On the bench"
+                        description="A few of the boards for sale now, each one built in small numbers."
+                    />
+                    <Link href="/products" className={buttonVariants({ variant: 'outline' })}>
+                        See all keyboards
+                        <ArrowRightIcon data-icon="inline-end" />
+                    </Link>
                 </div>
+
+                <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    {products.map((product) => (
+                        <li key={product.id}>
+                            <ProductCard product={product} />
+                        </li>
+                    ))}
+                </ul>
             </div>
         </section>
     );

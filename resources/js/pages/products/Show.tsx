@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 
+import { ProductCard } from '@/components/product-card';
 import { ProductGallery } from '@/components/product-gallery';
 import { ReviewSection } from '@/components/reviews/review-section';
 import { Stars } from '@/components/reviews/stars';
@@ -15,13 +16,15 @@ import type { Product, ProductPhoto, RatingSummary, Review } from '@/types';
 interface Props {
     product: Product;
     photos: ProductPhoto[];
+    /** Other keyboards to suggest: bought together, then featured, then newest. */
+    related: Product[];
     reviews: Review[];
     rating: RatingSummary;
     myReview: { rating: number; body: string } | null;
     canReview: boolean;
 }
 
-export default function ProductShow({ product, photos, reviews, rating, myReview, canReview }: Props) {
+export default function ProductShow({ product, photos, related, reviews, rating, myReview, canReview }: Props) {
     return (
         <SiteLayout title={product.name}>
             <section className="mx-auto max-w-6xl px-6 py-12">
@@ -96,6 +99,21 @@ export default function ProductShow({ product, photos, reviews, rating, myReview
                     myReview={myReview}
                     canReview={canReview}
                 />
+
+                {related.length > 0 && (
+                    <section className="mt-16 flex flex-col gap-6" aria-labelledby="related">
+                        <h2 id="related" className="text-2xl font-semibold tracking-tight">
+                            You might also like
+                        </h2>
+                        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                            {related.map((other) => (
+                                <li key={other.id}>
+                                    <ProductCard product={other} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </section>
         </SiteLayout>
     );

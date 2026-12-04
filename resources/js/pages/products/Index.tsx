@@ -1,13 +1,10 @@
 import { Form, Link } from '@inertiajs/react';
 import { SearchIcon, XIcon } from 'lucide-react';
 
-import { ProductImage } from '@/components/product-image';
-import { StockBadge } from '@/components/stock-badge';
+import { ProductCard } from '@/components/product-card';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
-import { formatPrice } from '@/lib/money';
 import type { Product } from '@/types';
 
 interface Props {
@@ -66,20 +63,7 @@ export default function ProductsIndex({ products, q }: Props) {
                     <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                         {products.map((product) => (
                             <li key={product.id}>
-                                <Link href={`/products/${product.slug}`} className="group block h-full">
-                                    <Card className="h-full transition-shadow group-hover:shadow-md">
-                                        <CardContent>
-                                            <ProductImage name={product.name} src={product.photo_url} />
-                                        </CardContent>
-                                        <CardHeader>
-                                            <CardTitle className="group-hover:underline">{product.name}</CardTitle>
-                                        </CardHeader>
-                                        <CardFooter className="mt-auto justify-between">
-                                            <span className="font-medium">{formatPrice(product.price)}</span>
-                                            <StockBadge stock={product.stock} />
-                                        </CardFooter>
-                                    </Card>
-                                </Link>
+                                <ProductCard product={product} />
                             </li>
                         ))}
                     </ul>

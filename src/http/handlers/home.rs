@@ -1,5 +1,9 @@
 use laravel::inertia::{self, Page, props};
 
-pub async fn show() -> Page {
-    inertia::render("Home", props! {})
+use crate::models::{Product, ProductView};
+
+pub async fn show() -> laravel::Result<Page> {
+    let products = ProductView::many(Product::showcase(3).await?).await?;
+
+    Ok(inertia::render("Home", props! { products }))
 }

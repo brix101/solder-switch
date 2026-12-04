@@ -26,6 +26,8 @@ pub struct NewProduct {
     pub stock: i32,
     #[serde(default)]
     pub published: bool,
+    #[serde(default)]
+    pub featured: bool,
     /// The first becomes the main photo.
     #[fill(skip)]
     #[serde(default)]
@@ -54,6 +56,8 @@ pub struct UpdateProduct {
     pub stock: i32,
     #[serde(default)]
     pub published: bool,
+    #[serde(default)]
+    pub featured: bool,
 }
 
 pub async fn index() -> laravel::Result<Page> {

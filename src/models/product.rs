@@ -1,4 +1,4 @@
-use laravel::db::Builder;
+use laravel::db::{self, Builder, col};
 use laravel::http::UploadedFile;
 use laravel::model::{Faker, IntoCreate, create, factory, model, update};
 use laravel::search::Searchable;
@@ -7,6 +7,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::config::services::ProductPhotos;
+use crate::models::OrderStatus;
 
 #[model(route_key = "slug", searchable)]
 pub struct Product {
@@ -22,6 +23,8 @@ pub struct Product {
     pub stock: i32,
     #[default]
     pub published: bool,
+    #[default]
+    pub featured: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -89,6 +92,51 @@ impl Product {
         Ok(())
     }
 
+    /// Up to `limit` published products for the home page: featured ones first, then the newest.
+    pub async fn showcase(limit: u64) -> laravel::Result<Vec<Product>> {
+        shop_window().limit(limit).get().await
+    }
+
+    /// Up to `limit` other published products to suggest on this one's page: the ones most often
+    /// bought with it, then featured ones, then the newest.
+    pub async fn related(&self, limit: u64) -> laravel::Result<Vec<Product>> {
+        let bought_together: Vec<i64> = db::table("order_items as mine")
+            .join("order_items as other", col("other.order_id").eq(col("mine.order_id")))
+            .join("orders", col("orders.id").eq(col("mine.order_id")))
+            .join("products", col("products.id").eq(col("other.product_id")))
+            .filter(col("mine.product_id").eq(self.id))
+            .filter(col("other.product_id").ne(self.id))
+            // Orders that were actually paid for, not abandoned checkouts.
+            .filter(col("orders.status").is_in([OrderStatus::Paid, OrderStatus::Shipped, OrderStatus::Delivered]))
+            .filter(col("products.published").eq(true))
+            .group_by(["other.product_id"])
+            .order_by(db::raw!("count(distinct other.order_id)").desc())
+            .order_by("other.product_id")
+            .limit(limit)
+            .pluck("other.product_id")
+            .await?;
+
+        let mut related = Product::query()
+            .filter(Product::id.is_in(&bought_together))
+            .get()
+            .await?;
+        related.sort_by_key(|product| bought_together.iter().position(|id| *id == product.id));
+
+        let room = limit.saturating_sub(related.len() as u64);
+        if room > 0 {
+            let mut shown = bought_together;
+            shown.push(self.id);
+            related.extend(
+                shop_window()
+                    .filter(Product::id.is_not_in(&shown))
+                    .limit(room)
+                    .get()
+                    .await?,
+            );
+        }
+        Ok(related)
+    }
+
     /// Deletes the product's photo files. Their rows go with the product.
     pub async fn delete_photo_files(&self) -> laravel::Result<()> {
         for photo in self.photos().await? {
@@ -125,6 +173,15 @@ impl ProductPhoto {
         storage::disk(&photos_disk())?.delete(&path).await?;
         Ok(())
     }
+}
+
+/// Published products, featured first, then newest first.
+fn shop_window() -> Builder<Product> {
+    Product::query()
+        .filter(Product::published.eq(true))
+        .order_by(Product::featured.desc())
+        .order_by(Product::created_at.desc())
+        .order_by(Product::id.desc())
 }
 
 fn photos_disk() -> String {
@@ -189,6 +246,10 @@ impl ProductFactory {
 
     pub fn published(self) -> Self {
         self.state(|product, _| product.published(true))
+    }
+
+    pub fn featured(self) -> Self {
+        self.state(|product, _| product.featured(true))
     }
 
     pub fn out_of_stock(self) -> Self {

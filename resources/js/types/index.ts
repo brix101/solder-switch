@@ -18,6 +18,8 @@ export interface Product {
     price: number;
     stock: number;
     published: boolean;
+    /** Shown first on the home page and in suggestions. */
+    featured: boolean;
     /** The main photo's public URL, from Rust, so it's right for local storage and S3/R2 alike. */
     photo_url: string | null;
     created_at: string;

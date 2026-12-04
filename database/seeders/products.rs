@@ -14,6 +14,7 @@ pub async fn products() -> laravel::Result<()> {
             price: 18_900,
             stock: 5,
             published: true,
+            featured: true,
         },
         Product {
             name: "Trackball Split",
@@ -22,6 +23,7 @@ pub async fn products() -> laravel::Result<()> {
             price: 26_900,
             stock: 3,
             published: true,
+            featured: false,
         },
         Product {
             name: "Sixty-Five",
@@ -30,9 +32,11 @@ pub async fn products() -> laravel::Result<()> {
             price: 15_900,
             stock: 0,
             published: false,
+            featured: false,
         },
     ]);
 
+    // `featured` is set on insert only, so running it again keeps the admin's picks.
     Product::upsert(
         products,
         [Product::slug],

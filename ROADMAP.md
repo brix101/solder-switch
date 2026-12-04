@@ -335,9 +335,14 @@ Tips:
     - [x] Move the current `photo_path` into the new table (a migration that copies it), then drop the old column
     - [x] Product page gallery: thumbnails to switch photos, click to zoom (full-screen, arrows and ←/→ keys)
     - [x] Tests (`tests/product_photos.rs`)
-- [ ] **Product page and discovery**
-  - [ ] "You might also like": related products on the product page
-  - [ ] Featured products: an admin "Featured" switch, and a featured section on the home page
+- [x] **Product page and discovery**
+  - [x] "You might also like": up to 4 other keyboards on the product page: the ones most often bought with it (paid, shipped or delivered orders), then featured ones, then the newest; published only
+  - [x] Featured products: a "Featured" checkbox on the admin form and a badge in the admin list (`products.featured`); the home page's "On the bench" section shows 3 keyboards, featured first, topped up with the newest (replaces the hardcoded "first batch" cards)
+  - [x] Shared `components/product-card.tsx` for the shop, the home page and the suggestions
+  - [x] Tests (`tests/discovery.rs`)
+
+**Going live:** follow [`docs/going-live.md`](docs/going-live.md), a step-by-step guide with every production setting. The items below match its sections; tick them here as you finish each one.
+
 - [ ] **Database**
   - [ ] Managed Postgres in production
 - [ ] **Deploy**
@@ -358,8 +363,14 @@ Tips:
   - [ ] Pick a provider (such as Resend: `MAIL_MAILER=resend` and `RESEND_API_KEY`), verify the sending domain, set `MAIL_FROM_ADDRESS`
 - [ ] **Payments**
   - [ ] Full test run, then switch Stripe to live mode
-  - [ ] Dashboard → Developers → Webhooks: add `https://<domain>/stripe/webhook` for `checkout.session.completed`, and put its `whsec_` secret in production's `STRIPE_WEBHOOK_SECRET`
+  - [ ] Dashboard → Developers → Webhooks: add `https://<domain>/stripe/webhook` for `checkout.session.completed` and `checkout.session.expired`, and put its `whsec_` secret in production's `STRIPE_WEBHOOK_SECRET`
   - [ ] Live `STRIPE_SECRET` (`sk_live_...`) in production only
+- [ ] **Google sign-in**
+  - [ ] Add the production redirect URI (`https://<domain>/auth/google/callback`) and publish the consent screen (out of Testing)
+- [ ] **Queue worker and scheduler**
+  - [ ] A queue worker for the emails, and `schedule:run` every minute for the low-stock alert
+- [ ] **Admin account**
+  - [ ] Register on the live site, then make that account an admin (never run `db:seed` in production: it creates a test admin)
 - [ ] **Shop pages**
   - [ ] Shipping, returns and privacy pages
 

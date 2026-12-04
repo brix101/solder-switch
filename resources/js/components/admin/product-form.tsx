@@ -201,6 +201,17 @@ export function ProductForm({ product }: ProductFormProps) {
                                 </div>
                             </Field>
 
+                            <Field orientation="horizontal">
+                                <Checkbox id="featured" name="featured" defaultChecked={product?.featured ?? false} />
+                                <div className="flex flex-col gap-1">
+                                    <FieldLabel htmlFor="featured">Featured</FieldLabel>
+                                    <FieldDescription>
+                                        Show it on the home page and suggest it on other product pages. Only published
+                                        products appear.
+                                    </FieldDescription>
+                                </div>
+                            </Field>
+
                             <div className="flex gap-2">
                                 <Button type="submit" disabled={processing}>
                                     {processing && <Spinner />}

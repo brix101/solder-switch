@@ -71,11 +71,14 @@ export default function AdminProducts({ products }: { products: Product[] }) {
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        {product.published ? (
-                                            <Badge>Published</Badge>
-                                        ) : (
-                                            <Badge variant="outline">Hidden</Badge>
-                                        )}
+                                        <div className="flex flex-wrap gap-1">
+                                            {product.published ? (
+                                                <Badge>Published</Badge>
+                                            ) : (
+                                                <Badge variant="outline">Hidden</Badge>
+                                            )}
+                                            {product.featured && <Badge variant="secondary">Featured</Badge>}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="text-right tabular-nums">
                                         {formatPrice(product.price)}
