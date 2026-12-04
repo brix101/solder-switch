@@ -3,6 +3,7 @@ import { Form, Link } from '@inertiajs/react';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -62,6 +63,13 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) 
                                         aria-invalid={errors.password ? true : undefined}
                                     />
                                     <FieldError errors={[{ message: errors.password }]} />
+                                </Field>
+
+                                <Field orientation="horizontal">
+                                    <Checkbox id="remember" name="remember" />
+                                    <FieldLabel htmlFor="remember" className="font-normal">
+                                        Remember me
+                                    </FieldLabel>
                                 </Field>
 
                                 <Field>

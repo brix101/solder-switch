@@ -73,18 +73,21 @@ Tips:
 - [ ] **Login**
   - [x] Handler module `src/http/handlers/session.rs`: `create` (show form), `store` (log in), `destroy` (log out)
   - [x] Private `/dashboard` for logged-in users
-  - [ ] Limit failed logins (5 a minute)
+  - [x] Limit failed logins (5 a minute)
   - [x] React pages: `auth/Login.tsx`, `Dashboard.tsx`
-  - [ ] Tests: guest redirect, login, wrong password, logout
+  - [x] Tests in `tests/auth.rs`: guest redirect, login, wrong password, logout, login limit, remember me (written; run `cargo test --test auth`, then tick)
+  - [x] Turn on Inertia history encryption, so Back after logout can't show the dashboard (`docs/authentication.md`, "Logging out")
+  - [x] Optional: "Remember me" checkbox (`attempt(...).remember(bool)`)
+  - [x] Dashboard uses the shared layout and links back home
 - [ ] **Admin access**
   - [ ] Migration: `is_admin` column on `users` (default false)
   - [ ] Add the field to the `User` struct
   - [ ] Seeder makes the test user an admin
   - [ ] Only admins can reach `/admin` (policy or middleware)
   - [ ] Tests: admin gets in, regular user gets a 403
-- [ ] **Home page**
-  - [ ] Replace the welcome page with a simple Solder & Switch home page
-  - [ ] Header with the shop name and a Log in / Dashboard link
+- [x] **Home page**
+  - [x] Replace the welcome page with a simple Solder & Switch home page
+  - [x] Header with the shop name and a Log in / Dashboard link
 - [ ] **Wrap up**
   - [ ] `cargo test`, `cargo clippy --all-targets`, `npm run check` all pass
   - [ ] Commit Stage 0
@@ -250,7 +253,7 @@ Tips:
   - [ ] Order confirmation
   - [ ] Shipped, with tracking
 - [ ] **Customer accounts**
-  - [ ] Sign up
+  - [x] Sign up (`/sign-up`, tests in `tests/registration.rs`)
   - [ ] Password reset
 - [ ] **Discount codes**
   - [ ] Codes table (percent or fixed, expiry)

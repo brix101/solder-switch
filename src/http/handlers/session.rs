@@ -16,6 +16,8 @@ pub struct Login {
     email: String,
     #[validate(required)]
     password: Password,
+    #[serde(default)]
+    remember: bool,
 }
 
 #[laravel::auth::page(login)]
@@ -29,7 +31,11 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     rate_limit::check(&key, limit).await??;
 
-    if let Err(error) = auth.attempt(&login.email, &login.password).await {
+    if let Err(error) = auth
+        .attempt(&login.email, &login.password)
+        .remember(login.remember)
+        .await
+    {
         rate_limit::hit(&key, limit).await?;
         return Err(error);
     }
