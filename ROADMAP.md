@@ -317,8 +317,11 @@ Tips:
   - [x] Product page: average rating near the price, and the reviews with "Ada L."-style names so full names aren't published
   - [x] Tests (`tests/reviews.rs`)
   - [ ] Later: stars on the shop's product cards; admin can remove a review
-- [ ] **Low-stock alert**
-  - [ ] Daily scheduled task that emails you
+- [x] **Low-stock alert**
+  - [x] Daily scheduled task that emails you: `stock:alert` at 08:00 UTC (`src/console/low_stock.rs`), to every admin, only when something is low
+  - [x] Lists published keyboards with `LOW_STOCK_THRESHOLD` (default 3) or fewer left, sold-out first, each linking to its edit page
+  - [x] Tests (`tests/low_stock.rs`)
+  - [ ] In production: run the scheduler every minute (cron `schedule:run`, or the host's scheduler) and a queue worker for the emails
 - [ ] **Search**
   - [ ] Search products by name and description
 - [ ] **Photo sizes**

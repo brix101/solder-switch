@@ -1,0 +1,26 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Time to restock</h1>
+    <p>
+        These keyboards in the shop have {{ threshold }} or fewer left. Sold-out ones can't be added
+        to a cart until you restock them.
+    </p>
+
+    {% call mail.table() %}
+        <table>
+            <thead>
+                <tr><th align="left">Keyboard</th><th align="right">Left</th></tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                    <tr>
+                        <td><a href="{{ product.url }}">{{ product.name }}</a></td>
+                        <td align="right">{% if product.stock <= 0 %}<strong>Sold out</strong>{% else %}{{ product.stock }}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endcall %}
+{% endblock %}

@@ -23,3 +23,10 @@ pub struct StripeConfig {
     #[env("STRIPE_WEBHOOK_SECRET", required)]
     pub webhook_secret: String,
 }
+
+/// The daily low-stock email lists published keyboards with this many or fewer left.
+#[derive(Debug, Clone, Section)]
+pub struct Inventory {
+    #[env("LOW_STOCK_THRESHOLD", default = 3)]
+    pub low_stock_threshold: i32,
+}

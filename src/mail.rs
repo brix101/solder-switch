@@ -4,7 +4,7 @@ use laravel::mail::{self, Mailable};
 use laravel::url;
 use serde::Serialize;
 
-use crate::models::{Order, OrderItem};
+use crate::models::{Order, OrderItem, Product, User};
 
 #[derive(Serialize)]
 pub struct MailLine {
@@ -132,5 +132,52 @@ mod tests {
         assert_eq!(money(189_000), "$1,890.00");
         assert_eq!(money(123_456_789), "$1,234,567.89");
         assert_eq!(money(-2_550), "-$25.50");
+    }
+}
+
+#[derive(Clone, Serialize)]
+pub struct StockLine {
+    pub name: String,
+    pub stock: i32,
+    /// The product's admin page, to restock it.
+    pub url: String,
+}
+
+/// The morning email to admins listing keyboards that are about to sell out.
+#[derive(Clone, Mailable)]
+#[mail(subject = "Low stock: {keyboards}")]
+pub struct LowStockAlert {
+    /// Such as "1 keyboard" or "3 keyboards".
+    pub keyboards: String,
+    pub threshold: i32,
+    pub products: Vec<StockLine>,
+}
+
+impl LowStockAlert {
+    pub fn new(products: &[Product], threshold: i32) -> Self {
+        Self {
+            keyboards: keyboards(products.len()),
+            threshold,
+            products: products
+                .iter()
+                .map(|product| StockLine {
+                    name: product.name.clone(),
+                    stock: product.stock,
+                    url: url::to(&format!("/admin/products/{}/edit", product.slug)),
+                })
+                .collect(),
+        }
+    }
+
+    pub async fn queue_for(&self, admin: &User) -> laravel::Result<()> {
+        mail::to(&admin.email).queue(self.clone()).await
+    }
+}
+
+/// "1 keyboard", "3 keyboards".
+pub fn keyboards(count: usize) -> String {
+    match count {
+        1 => "1 keyboard".to_owned(),
+        count => format!("{count} keyboards"),
     }
 }
