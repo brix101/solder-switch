@@ -2,7 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, cart, cart_items, dashboard, home, products, registration, session};
+use crate::http::handlers::{
+    admin, cart, cart_items, checkout, dashboard, home, products, registration, session, stripe_webhooks,
+};
 use crate::http::middleware::ensure_admin;
 
 pub fn routes(route: &mut Router) {
@@ -14,6 +16,13 @@ pub fn routes(route: &mut Router) {
     route.post("/cart/items/{product}", cart_items::store);
     route.put("/cart/items/{product}", cart_items::update);
     route.delete("/cart/items/{product}", cart_items::destroy);
+    route.post("/checkout", checkout::store);
+    route.get("/checkout/success", checkout::show);
+
+    // Stripe can't send a CSRF token; the handler checks Stripe's signature instead.
+    route
+        .post("/stripe/webhook", stripe_webhooks::store)
+        .without_middleware::<PreventRequestForgery>();
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);

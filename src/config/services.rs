@@ -13,3 +13,13 @@ pub struct ProductPhotos {
     #[env("PRODUCT_PHOTOS_DISK", default = "public")]
     pub disk: String,
 }
+
+/// Stripe test or live keys. `STRIPE_WEBHOOK_SECRET` comes from `stripe listen` in development
+/// and from the dashboard's webhook endpoint in production.
+#[derive(Clone, Section)]
+pub struct StripeConfig {
+    #[env("STRIPE_SECRET", required)]
+    pub secret: String,
+    #[env("STRIPE_WEBHOOK_SECRET", required)]
+    pub webhook_secret: String,
+}

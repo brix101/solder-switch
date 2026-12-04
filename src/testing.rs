@@ -28,6 +28,9 @@ pub fn configure() -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            // Fake keys: tests fake Stripe's API and sign webhooks with this secret.
+            ("STRIPE_SECRET", "sk_test_fake"),
+            ("STRIPE_WEBHOOK_SECRET", "whsec_test"),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

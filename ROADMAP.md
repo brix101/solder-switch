@@ -194,20 +194,25 @@ Tips:
 - `enum`s for Stripe event types, with a catch-all for the ones you ignore ([ch. 6](https://doc.rust-lang.org/book/ch06-00-enums.html))
 
 **Steps**
-- [ ] **Stripe setup**
-  - [ ] Stripe account in **test mode**
-  - [ ] Keys in `.env`, never committed; add empty entries to `.env.example`
-- [ ] **Checkout**
-  - [ ] "Checkout" button creates a Stripe Checkout session from the cart
-  - [ ] Send the customer to Stripe's page
-  - [ ] Success and cancel pages
-- [ ] **Webhook**
-  - [ ] Endpoint that receives Stripe's "paid" event
-  - [ ] Verify Stripe's signature
-  - [ ] Mark the order paid; ignore repeat events
-- [ ] **Testing**
-  - [ ] Full flow with Stripe's test cards
-  - [ ] Tests with a faked Stripe response
+- [x] **Stripe setup**
+  - [x] Stripe account in **test mode** (sandbox "solder and switch sandbox")
+  - [x] Stripe CLI installed and logged in (`stripe login`)
+  - [x] Keys in `.env`, never committed; empty entries in `.env.example`; `StripeConfig` in `src/config/services.rs` (the app won't start without them)
+- [x] **Orders** (brought forward from Stage 4, so payments have something to mark paid)
+  - [x] Migrations: `orders` and `order_items`
+  - [x] `Order` (`Pending` / `Paid`) and `OrderItem` in `src/models/order.rs`; items copy the name and price
+- [x] **Checkout**
+  - [x] "Checkout" on the cart page saves a pending order and creates a Stripe Checkout session (`src/stripe.rs`)
+  - [x] Send the customer to Stripe's page (`inertia::location`)
+  - [x] Success page (`/checkout/success`) empties the cart and waits for the webhook; cancelling returns to `/cart`
+- [x] **Webhook** (`POST /stripe/webhook`, CSRF off for that route only)
+  - [x] Endpoint that receives `checkout.session.completed`
+  - [x] Verify Stripe's signature (HMAC-SHA256, 5-minute window)
+  - [x] Mark the order paid and take stock in one transaction; ignore repeat events
+- [x] **Testing**
+  - [x] Full flow with Stripe's test cards (`stripe listen --events checkout.session.completed --forward-to localhost:8000/stripe/webhook`; card `4242 4242 4242 4242`)
+  - [x] Unit tests for the signature check and event parsing in `src/stripe.rs` (`cargo test --lib`)
+  - [x] Tests with a faked Stripe response and signed webhooks (`tests/checkout.rs`)
 
 **Try it yourself**
 - Define `enum StripeEvent { CheckoutCompleted(Session), Other }` and parse sample JSON from Stripe's docs into it in a unit test.
@@ -227,9 +232,9 @@ Tips:
 
 **Steps**
 - [ ] **Database**
-  - [ ] Migration: `orders` and `order_items`
-  - [ ] Copy the product name and price into each order item
-  - [ ] Order status `enum`: `Pending` → `Paid` → `Shipped` → `Delivered` (plus `Cancelled`)
+  - [ ] Migration: `orders` and `order_items` (done early, in Stage 3)
+  - [ ] Copy the product name and price into each order item (done early, in Stage 3)
+  - [ ] Order status `enum`: `Pending` → `Paid` → `Shipped` → `Delivered` (plus `Cancelled`); Stage 3 has `Pending` and `Paid`
 - [ ] **Customer pages**
   - [ ] Order history
   - [ ] Order detail (only your own: another customer's order gives 404)
@@ -237,7 +242,7 @@ Tips:
   - [ ] List orders, filter by status
   - [ ] Mark as shipped, add a tracking number
 - [ ] **Stock**
-  - [ ] Reduce stock when an order is paid, in a transaction
+  - [ ] Reduce stock when an order is paid, in a transaction (done early, in Stage 3's webhook)
   - [ ] Handle two people buying the last one
 - [ ] **Tests**
   - [ ] Status changes, stock, customers see only their own orders
@@ -312,6 +317,8 @@ Tips:
   - [ ] Check the name is free, buy the domain, point it at the host
 - [ ] **Payments**
   - [ ] Full test run, then switch Stripe to live mode
+  - [ ] Dashboard → Developers → Webhooks: add `https://<domain>/stripe/webhook` for `checkout.session.completed`, and put its `whsec_` secret in production's `STRIPE_WEBHOOK_SECRET`
+  - [ ] Live `STRIPE_SECRET` (`sk_live_...`) in production only
 - [ ] **Shop pages**
   - [ ] Shipping, returns and privacy pages
 

@@ -48,3 +48,24 @@ export interface CartSummary {
     /** In cents. */
     total: number;
 }
+
+/** Matches `Order` in `src/models/order.rs`. */
+export interface Order {
+    id: number;
+    status: 'pending' | 'paid';
+    email: string | null;
+    /** In cents. */
+    total: number;
+    paid_at: string | null;
+    created_at: string;
+}
+
+/** Matches `OrderItem` in `src/models/order.rs`: a copy of the product as it was bought. */
+export interface OrderItem {
+    id: number;
+    product_id: number | null;
+    name: string;
+    /** In cents. */
+    price: number;
+    quantity: number;
+}

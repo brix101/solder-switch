@@ -29,6 +29,10 @@ impl Cart {
         }
     }
 
+    pub fn clear(session: &Session) {
+        session.forget(SESSION_KEY);
+    }
+
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
     }

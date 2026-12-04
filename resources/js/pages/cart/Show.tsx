@@ -1,10 +1,11 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import { ShoppingBagIcon } from 'lucide-react';
 
 import { CartLineItem } from '@/components/cart/cart-line-item';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice } from '@/lib/money';
 import type { SharedProps } from '@/types';
@@ -52,11 +53,18 @@ export default function CartShow() {
                                     <span>{formatPrice(cart.total)}</span>
                                 </div>
                             </CardContent>
-                            <CardFooter>
-                                {/* TODO(checkout): Stripe Checkout in Stage 3. */}
-                                <Button size="lg" className="w-full" disabled title="Coming in Stage 3">
-                                    Checkout
-                                </Button>
+                            <CardFooter className="flex-col gap-2">
+                                <Form action="/checkout" method="post" className="w-full">
+                                    {({ processing }) => (
+                                        <Button type="submit" size="lg" className="w-full" disabled={processing}>
+                                            {processing && <Spinner />}
+                                            Checkout
+                                        </Button>
+                                    )}
+                                </Form>
+                                <p className="text-center text-xs text-muted-foreground">
+                                    You'll pay on Stripe's secure page.
+                                </p>
                             </CardFooter>
                         </Card>
                     </div>
